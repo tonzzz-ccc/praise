@@ -66,12 +66,13 @@ Role permissions are seeded by `backend/scripts/accessSeed.js` and can be change
         |
         v
 3. COMPLETE DOCUMENTS (status: draft)
-   Required: fully accomplished nomination form.
-   Other documents as required:
-   - awards and commendations
+   Required documents, each uploaded in its own slot on the nomination page (Submit is blocked
+   until they are attached):
+   - fully accomplished nomination form
    - individual: IPCR (Very Satisfactory or higher, last 2 periods) with supervisor remarks
    - section/group: a DPCR or an OPCR (either one; same rating rule)
-   - publications, photos and testimonials, other supporting documents
+   Supporting documents, at least one per criterion: awards and commendations, publications,
+   photos and testimonials, other supporting documents.
    Only the creator edits a draft, and can delete it.
         |
         v
@@ -208,7 +209,7 @@ Business rules enforced in application code (`backend/services/`): eligibility c
 | Login, Forgot Password | Done. Sign in with an EMIS username or PDS email and password, checked read-only against EMIS. Password resets stay in EMIS. The built-in Admin account (`ADMIN_USERNAME` / `ADMIN_PASSWORD` in `backend/.env`) has no EMIS record |
 | Dashboard | Done |
 | Award Categories | Done. Add/edit (no delete), system-generated code. Deactivating hides a category everywhere and keeps its records; only the Secretariat and Admin see and reactivate inactive ones |
-| Nominations list and Nomination form | Done. Live eligibility panel, documents per criterion, nominators can delete their own drafts |
+| Nominations list and Nomination form | Done. Live eligibility panel, documents per criterion, required-document slots (nomination form, IPCR or DPCR/OPCR), nominators can delete their own drafts |
 | Validation | Done. Document checklist, validate or disqualify with reason. Nobody reviews a nomination they are the nominee, nominator or a group member of |
 | Committee | Done. Roster per cycle (1 Chairperson, 3 Secretariat, 5 Members, no alternates), relieve with a reason, remove a mistaken entry |
 | Screening | Done. 0-4 rating matrix, results for the Secretariat, finalize per award/level |

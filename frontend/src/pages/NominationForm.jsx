@@ -104,24 +104,69 @@ function canReceiveAward(employee, category) {
   return statusOk && fitsGrantLevel(employee, category)
 }
 
-// Groups a draft's saved documents into one file list per criterion, so each criterion's upload
-// shows its own files. Documents with no (or an unknown) criterion go under the first criterion.
+// Documents the Secretariat needs before validating, each uploaded in its own slot. Individual
+// nominees need an IPCR; sections need a DPCR or an OPCR (either one).
+const requiredDocuments = {
+  nomination_form: {
+    label: 'Nomination form',
+    help: 'The signed, fully accomplished nomination form.',
+    error: 'Attach the nomination form.',
+  },
+  ipcr: {
+    label: 'IPCR',
+    help: "The nominee's IPCR for the last 2 rating periods, with supervisor remarks.",
+    error: 'Attach the IPCR.',
+  },
+  dpcr: { label: 'DPCR', help: 'Attach a DPCR or an OPCR. Either one is enough.', error: 'Attach a DPCR or an OPCR.' },
+  opcr: { label: 'OPCR', help: 'Attach a DPCR or an OPCR. Either one is enough.', error: 'Attach a DPCR or an OPCR.' },
+}
+const individualDocumentTypes = ['nomination_form', 'ipcr']
+const sectionDocumentTypes = ['nomination_form', 'dpcr', 'opcr']
+
+// Same rule as findMissingDocuments in the backend.
+function findMissingRequired(filesByType, isSectionAward) {
+  const has = (type) => (filesByType[type] ?? []).length > 0
+  return [
+    ...(has('nomination_form') ? [] : ['Nomination form']),
+    ...(!isSectionAward && !has('ipcr') ? ['IPCR'] : []),
+    ...(isSectionAward && !has('dpcr') && !has('opcr') ? ['DPCR or OPCR'] : []),
+  ]
+}
+
+function toFileItem(document) {
+  return {
+    uid: String(document.id),
+    documentId: document.id,
+    name: document.file_name,
+    size: document.file_size,
+    status: 'done',
+    url: documentUrl(document.id),
+  }
+}
+
+const isRequiredDocument = (document) => !document.criterion && document.doc_type in requiredDocuments
+
+// Groups a draft's saved supporting documents into one file list per criterion, so each
+// criterion's upload shows its own files. Documents with no (or an unknown) criterion go under the
+// first criterion, except required documents, which have their own slots.
 function groupSavedDocuments(draft) {
   const byCriterion = Object.fromEntries(nominationCriteria.map((criterion) => [criterion.key, []]))
   for (const document of draft?.documents ?? []) {
+    if (isRequiredDocument(document)) continue
     const key = nominationCriteria.some((criterion) => criterion.key === document.criterion)
       ? document.criterion
       : nominationCriteria[0].key
-    byCriterion[key].push({
-      uid: String(document.id),
-      documentId: document.id,
-      name: document.file_name,
-      size: document.file_size,
-      status: 'done',
-      url: documentUrl(document.id),
-    })
+    byCriterion[key].push(toFileItem(document))
   }
   return byCriterion
+}
+
+function groupRequiredDocuments(draft) {
+  const byType = Object.fromEntries(Object.keys(requiredDocuments).map((type) => [type, []]))
+  for (const document of draft?.documents ?? []) {
+    if (isRequiredDocument(document)) byType[document.doc_type].push(toFileItem(document))
+  }
+  return byType
 }
 
 function CriterionLabel({ criterion, category }) {
@@ -150,6 +195,7 @@ function NominationFields({ draft, categories: activeList, cycles, employees, se
     : activeList
   const [form] = Form.useForm()
   const [filesByCriterion, setFilesByCriterion] = useState(() => groupSavedDocuments(draft))
+  const [filesByType, setFilesByType] = useState(() => groupRequiredDocuments(draft))
   const [saved, setSaved] = useState(null)
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState(null)
@@ -223,6 +269,8 @@ function NominationFields({ draft, categories: activeList, cycles, employees, se
   const nomineeOptions = employees.filter((item) => canReceiveAward(item, category)).map(employeeOption)
   const windowOpen = cycle && today >= cycle.nomination_start && today <= cycle.nomination_end
   const hasNominee = category && (isSectionAward ? sectionId : employeeId)
+  const requiredTypes = isSectionAward ? sectionDocumentTypes : individualDocumentTypes
+  const missingRequired = findMissingRequired(filesByType, isSectionAward)
 
   const loadEligibility = useCallback(() => {
     if (!hasNominee) return Promise.resolve(null)
@@ -273,16 +321,26 @@ function NominationFields({ draft, categories: activeList, cycles, employees, se
     setFilesByCriterion((previous) => ({ ...previous, [key]: fileList }))
   }
 
+  const setRequiredFiles = (type) => ({ fileList }) => {
+    setDirty(true)
+    setFilesByType((previous) => ({ ...previous, [type]: fileList }))
+  }
+
   const saveDocuments = async (nominationId) => {
-    const allFiles = nominationCriteria.flatMap((criterion) =>
-      (filesByCriterion[criterion.key] ?? []).map((file) => ({ file, criterion: criterion.key })),
-    )
+    const allFiles = [
+      ...nominationCriteria.flatMap((criterion) =>
+        (filesByCriterion[criterion.key] ?? []).map((file) => ({ file, options: { criterion: criterion.key } })),
+      ),
+      // Only the slots shown for this nominee; files left in a hidden slot (after switching
+      // between an individual and a section award) are removed.
+      ...requiredTypes.flatMap((type) => (filesByType[type] ?? []).map((file) => ({ file, options: { docType: type } }))),
+    ]
     const keptIds = allFiles.map(({ file }) => file.documentId).filter(Boolean)
     const removed = (draft?.documents ?? []).filter((document) => !keptIds.includes(document.id))
 
     for (const document of removed) await deleteDocument(nominationId, document.id)
-    for (const { file, criterion } of allFiles) {
-      if (file.originFileObj) await uploadDocument(nominationId, file.originFileObj, criterion)
+    for (const { file, options } of allFiles) {
+      if (file.originFileObj) await uploadDocument(nominationId, file.originFileObj, options)
     }
   }
 
@@ -355,6 +413,9 @@ function NominationFields({ draft, categories: activeList, cycles, employees, se
     if (missing.length > 0) {
       messageApi.error(`Attach at least one supporting document to: ${missing.map((criterion) => criterion.label).join(', ')}.`)
     }
+    if (missingRequired.length > 0) {
+      messageApi.error(`Attach the required documents: ${missingRequired.join(', ')}.`)
+    }
 
     // Checks the fields even when documents are missing, so every problem shows at once.
     try {
@@ -368,12 +429,17 @@ function NominationFields({ draft, categories: activeList, cycles, employees, se
       document.getElementById(`documents-${missing[0].key}`)?.scrollIntoView({ block: 'center' })
       return
     }
+    if (missingRequired.length > 0) {
+      document.getElementById('section-documents')?.scrollIntoView({ block: 'center' })
+      return
+    }
     save('submitted')
   }
 
   const startAnother = () => {
     form.resetFields()
     setFilesByCriterion(groupSavedDocuments(null))
+    setFilesByType(groupRequiredDocuments(null))
     setShowDocumentErrors(false)
     setDirty(false)
     setSaved(null)
@@ -431,6 +497,8 @@ function NominationFields({ draft, categories: activeList, cycles, employees, se
   const documented = nominationCriteria.filter((criterion) => (filesByCriterion[criterion.key] ?? []).length > 0).length
   const nominatorSet = nominatorType && (nominatorType === 'external' ? nominatorName?.trim() : nominatorEmployeeId)
   const totalCriteria = nominationCriteria.length
+  // Which documents are required depends on the award, so this waits until one is chosen.
+  const requiredDone = Boolean(category) && missingRequired.length === 0
   const checklist = [
     { key: 'nominee', label: 'Award and nominee selected', done: Boolean(hasNominee), target: 'section-nominee' },
     {
@@ -442,6 +510,7 @@ function NominationFields({ draft, categories: activeList, cycles, employees, se
     },
     { key: 'justifications', label: `${justified} of ${totalCriteria} justifications`, done: justified === totalCriteria, target: 'section-criteria' },
     { key: 'documents', label: `${documented} of ${totalCriteria} criteria documented`, done: documented === totalCriteria, target: 'section-criteria' },
+    { key: 'required', label: 'Required documents attached', done: requiredDone, target: 'section-documents' },
     { key: 'nominator', label: 'Nominator set', done: Boolean(nominatorSet), target: 'section-nominator' },
   ]
   const doneCount = checklist.filter((item) => item.done).length
@@ -449,6 +518,7 @@ function NominationFields({ draft, categories: activeList, cycles, employees, se
     { title: 'Award & nominee', target: 'section-nominee', done: Boolean(hasNominee) },
     { title: 'Eligibility', target: 'section-eligibility', done: Boolean(eligibility?.is_eligible) && !noGrantLevel },
     { title: 'Criteria', target: 'section-criteria', done: justified === totalCriteria && documented === totalCriteria },
+    { title: 'Documents', target: 'section-documents', done: requiredDone },
     { title: 'Nominator', target: 'section-nominator', done: Boolean(nominatorSet) },
   ]
   const currentStep = Math.max(0, steps.findIndex((step) => !step.done))
@@ -482,7 +552,7 @@ function NominationFields({ draft, categories: activeList, cycles, employees, se
     <>
       {messageHolder}
       {leaveGuardHolder}
-      <PageHeader title={title} subtitle="Complete each section and attach documents per criterion, then submit to the Secretariat." />
+      <PageHeader title={title} subtitle="Complete each section, attach documents per criterion and the required documents, then submit to the Secretariat." />
 
       <Form form={form} layout="vertical" requiredMark initialValues={draft ?? undefined} onValuesChange={handleValuesChange}>
         <div className="nf-layout">
@@ -647,7 +717,54 @@ function NominationFields({ draft, categories: activeList, cycles, employees, se
               </Flex>
             </FormSection>
 
-            <FormSection id="section-nominator" number={4} title="Nominator" help="Who is making this nomination.">
+            <FormSection
+              id="section-documents"
+              number={4}
+              title="Required documents"
+              help={
+                isSectionAward
+                  ? 'The nomination form, and a DPCR or an OPCR. The Secretariat checks these before validating.'
+                  : 'The nomination form and the IPCR. The Secretariat checks these before validating.'
+              }
+            >
+              <Row gutter={16}>
+                {requiredTypes.map((type) => {
+                  const files = filesByType[type] ?? []
+                  const isPerformanceRating = type === 'dpcr' || type === 'opcr'
+                  const missing = isPerformanceRating ? missingRequired.includes('DPCR or OPCR') : files.length === 0
+                  return (
+                    <Col key={type} xs={24} md={isSectionAward ? 8 : 12}>
+                      <Form.Item
+                        className="nomination-docs-item"
+                        label={requiredDocuments[type].label}
+                        required={!isPerformanceRating}
+                        {...(showDocumentErrors && missing
+                          ? { validateStatus: 'error', help: requiredDocuments[type].error }
+                          : {})}
+                        extra={requiredDocuments[type].help}
+                      >
+                        <Upload.Dragger
+                          multiple
+                          fileList={files}
+                          accept={ACCEPT_ATTR}
+                          beforeUpload={beforeUpload}
+                          onChange={setRequiredFiles(type)}
+                          itemRender={renderFileItem}
+                        >
+                          <div className="nomination-docs-dropzone">
+                            <InboxOutlined />
+                            <span className="nomination-docs-text">Click or drag files here to attach</span>
+                          </div>
+                        </Upload.Dragger>
+                      </Form.Item>
+                    </Col>
+                  )
+                })}
+              </Row>
+              <Typography.Text type="secondary">PDF, Word, JPG or PNG, up to {MAX_FILE_MB} MB each.</Typography.Text>
+            </FormSection>
+
+            <FormSection id="section-nominator" number={5} title="Nominator" help="Who is making this nomination.">
               <Form.Item name="nominator_type" label="Nominated by" rules={[{ required: true, message: 'Select who is nominating.' }]}>
                 <Radio.Group options={nominatorTypeOptions} optionType="button" buttonStyle="solid" />
               </Form.Item>

@@ -87,6 +87,10 @@ starting data, safe to re-run), `backup-db` (mysqldump into `backend/backups/`),
 - Group/section nominees: all current members are included; individual checks do not apply.
   Section nominations need a **DPCR or OPCR** (either one) before validation
   (`findMissingDocuments` in `services/nominations.js`).
+- Required documents: every nomination needs a **nomination form**, plus an **IPCR** (individual)
+  or a **DPCR or OPCR** (section). The nominator uploads them in their own slots on the nomination
+  page and cannot submit without them (approved by the Secretariat, 2026-12-01). The same
+  `findMissingDocuments` rule is checked again before validation.
 
 ### Duplicate nominations
 - Duplicates are **allowed** (any nominator, any award). Nominators must not be able to see that

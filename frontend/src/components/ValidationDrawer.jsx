@@ -16,7 +16,8 @@ import { disqualificationReasonLabels, documentTypeOptions, getStatus, nominatio
 const reasonOptions = Object.entries(disqualificationReasonLabels).map(([value, label]) => ({ value, label }))
 
 function criterionLabel(key) {
-  return nominationCriteria.find((criterion) => criterion.key === key)?.label ?? 'Other'
+  // Required documents (nomination form, IPCR, DPCR/OPCR) are uploaded outside the criteria.
+  return nominationCriteria.find((criterion) => criterion.key === key)?.label ?? 'Not under a criterion'
 }
 
 // Each employee can receive only one award. When the nominee also has live nominations for other

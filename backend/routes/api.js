@@ -284,7 +284,7 @@ router.delete('/nominations/:id', requirePermission('nominations.create'), async
 
 router.post('/nominations/:id/documents', requirePermission('nominations.create'), upload.single('file'), async (req, res) => {
   if (!req.file) throw new nominations.HttpError(400, 'Choose a file to attach.')
-  res.status(201).json(await nominations.addDocument(req.params.id, req.file, req.query.criterion, req.user))
+  res.status(201).json(await nominations.addDocument(req.params.id, req.file, { criterion: req.query.criterion, docType: req.query.doc_type }, req.user))
 })
 
 router.delete('/nominations/:id/documents/:documentId', requirePermission('nominations.create'), async (req, res) => {

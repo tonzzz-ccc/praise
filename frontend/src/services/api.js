@@ -134,10 +134,15 @@ export function checkEligibility(params) {
   return request(`/eligibility?${query}`)
 }
 
-export function uploadDocument(nominationId, file, criterion) {
+// Pass { criterion } for a supporting document, or { docType } for a required one (nomination form,
+// IPCR, DPCR, OPCR).
+export function uploadDocument(nominationId, file, { criterion, docType } = {}) {
   const body = new FormData()
   body.append('file', file)
-  const query = criterion ? `?criterion=${encodeURIComponent(criterion)}` : ''
+  const params = new URLSearchParams()
+  if (criterion) params.set('criterion', criterion)
+  if (docType) params.set('doc_type', docType)
+  const query = params.size > 0 ? `?${params}` : ''
   return request(`/nominations/${nominationId}/documents${query}`, { method: 'POST', body })
 }
 

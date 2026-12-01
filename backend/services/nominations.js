@@ -593,7 +593,7 @@ function cleanResponses(responses, existing) {
   )
 }
 
-function assertReadyToSubmit({ cycle, eligibility, tier, category, employee, responses, nominator, documentedCriteria, onDate }) {
+function assertReadyToSubmit({ cycle, eligibility, tier, category, employee, responses, nominator, documentedCriteria, missingDocuments, onDate }) {
   if (!isWithinNominationWindow(cycle, onDate)) {
     throw new HttpError(400, `${cycle.name} nominations are open ${cycle.nomination_start} to ${cycle.nomination_end} only.`)
   }
@@ -604,6 +604,9 @@ function assertReadyToSubmit({ cycle, eligibility, tier, category, employee, res
   if (incomplete) throw new HttpError(400, 'Enter the justification for every criterion.')
   if (CRITERIA_KEYS.some((key) => !documentedCriteria.has(key))) {
     throw new HttpError(400, 'Attach at least one supporting document to every criterion before submitting.')
+  }
+  if (missingDocuments.length > 0) {
+    throw new HttpError(400, `Attach the required documents before submitting: ${missingDocuments.join(', ')}.`)
   }
 
   if (!nominator.nominator_type) throw new HttpError(400, 'Select who is nominating.')
@@ -667,13 +670,12 @@ async function saveNomination(body, id, actor) {
   const nominator = await cleanNominator(body, { employee, section })
 
   if (status === 'submitted') {
-    // Documents are attached to the draft before it is submitted. Each criterion needs at least one.
-    const [rows] = await db.query(
-      'SELECT DISTINCT criterion FROM praise_nomination_documents WHERE nomination_id = ? AND criterion IS NOT NULL',
-      [id ?? 0],
-    )
-    const documentedCriteria = new Set(rows.map((row) => row.criterion))
-    assertReadyToSubmit({ cycle, eligibility, tier, category, employee, responses, nominator, documentedCriteria, onDate })
+    // Documents are attached to the draft before it is submitted. Each criterion needs at least one,
+    // and the required documents (nomination form, IPCR or DPCR/OPCR) must be there.
+    const [documents] = await db.query('SELECT doc_type, criterion FROM praise_nomination_documents WHERE nomination_id = ?', [id ?? 0])
+    const documentedCriteria = new Set(documents.map((row) => row.criterion).filter(Boolean))
+    const missingDocuments = findMissingDocuments({ employee_id: employee?.id, section_id: section?.id }, documents)
+    assertReadyToSubmit({ cycle, eligibility, tier, category, employee, responses, nominator, documentedCriteria, missingDocuments, onDate })
   }
 
   const values = {
@@ -766,20 +768,27 @@ async function assertDraft(nominationId, actor) {
   if (nomination.status !== 'draft') throw new HttpError(409, 'Documents can only change while the nomination is a draft.')
 }
 
-async function addDocument(nominationId, file, criterion, actor) {
-  // Only a known criterion is stored; anything else is kept as untied (NULL).
-  const tag = CRITERIA_KEYS.includes(criterion) ? criterion : null
+// Documents the nominator uploads in their own slot (not under a criterion). They count toward
+// findMissingDocuments; the Secretariat can still correct the type in the checklist.
+const REQUIRED_UPLOAD_TYPES = ['nomination_form', 'ipcr', 'dpcr', 'opcr']
+
+async function addDocument(nominationId, file, { criterion, docType } = {}, actor) {
+  // A required document has its type and no criterion. Otherwise only a known criterion is
+  // stored; anything else is kept as untied (NULL).
+  const requiredType = REQUIRED_UPLOAD_TYPES.includes(docType) ? docType : null
+  const tag = !requiredType && CRITERIA_KEYS.includes(criterion) ? criterion : null
   try {
     await assertDraft(nominationId, actor)
     const [result] = await db.query('INSERT INTO praise_nomination_documents SET ?', {
       nomination_id: nominationId,
       criterion: tag,
+      ...(requiredType ? { doc_type: requiredType } : {}),
       file_name: file.originalname,
       file_path: file.filename,
       mime_type: file.mimetype,
       file_size: file.size,
     })
-    return { id: result.insertId, file_name: file.originalname, criterion: tag }
+    return { id: result.insertId, file_name: file.originalname, criterion: tag, doc_type: requiredType ?? 'other' }
   } catch (error) {
     await fs.rm(path.join(UPLOAD_DIR, file.filename), { force: true })
     throw error
