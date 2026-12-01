@@ -106,7 +106,8 @@ function Review({ id, onDecided }) {
   const canReview = isAwaitingReview && can('validation.review') && !nomination.is_own_nomination
   const isMissingDocuments = nomination.missing_documents.length > 0
   const allVerified = nomination.documents.every((document) => document.is_verified)
-  const canValidate = !isMissingDocuments && allVerified
+  // Verifying every document is enough; a missing document type is only a reminder.
+  const canValidate = nomination.documents.length > 0 && allVerified
 
   async function updateDocument(documentId, changes) {
     setActionError(null)
@@ -212,7 +213,7 @@ function Review({ id, onDecided }) {
         <Flex vertical gap={8}>
           {isMissingDocuments && (
             <Typography.Text type="secondary">
-              Required documents not yet in the checklist: {nomination.missing_documents.join(', ')}. Set each document's type, or disqualify if one was not submitted.
+              No document is marked as: {nomination.missing_documents.join(', ')}. Check that it was submitted before validating, or disqualify if it was not.
             </Typography.Text>
           )}
           {!allVerified && (

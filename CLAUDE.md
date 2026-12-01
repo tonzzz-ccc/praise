@@ -85,12 +85,14 @@ starting data, safe to re-run), `backup-db` (mysqldump into `backend/backups/`),
   yet), so do not turn these "verify" flags into hard blocks.
 - Previous winners of the same award wait 3 years (counted from the end of the cycle they won).
 - Group/section nominees: all current members are included; individual checks do not apply.
-  Section nominations need a **DPCR or OPCR** (either one) before validation
-  (`findMissingDocuments` in `services/nominations.js`).
+  Section nominations need a **DPCR or OPCR** (either one).
 - Required documents: every nomination needs a **nomination form**, plus an **IPCR** (individual)
   or a **DPCR or OPCR** (section). The nominator uploads them in their own slots on the nomination
-  page and cannot submit without them (approved by the Secretariat, 2026-12-01). The same
-  `findMissingDocuments` rule is checked again before validation.
+  page and cannot submit without them (`findMissingDocuments` in `services/nominations.js`;
+  approved 2026-12-01).
+- Validation: the Secretariat can validate once **every document is ticked Verified**. Document
+  types are not checked at validation (client decision, 2026-12-01); a missing type only shows as
+  a reminder in the Validation drawer.
 
 ### Duplicate nominations
 - Duplicates are **allowed** (any nominator, any award). Nominators must not be able to see that

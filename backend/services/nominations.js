@@ -871,9 +871,10 @@ async function recordReview(nominationId, values, actor) {
 
 async function validateNomination(nominationId, actor) {
   const nomination = await assertCanReview(nominationId, actor)
-  const [documents] = await db.query('SELECT doc_type, is_verified FROM praise_nomination_documents WHERE nomination_id = ?', [nominationId])
-  const missing = findMissingDocuments(nomination, documents)
-  if (missing.length > 0) throw new HttpError(400, `Required documents are missing: ${missing.join(', ')}.`)
+  // Verifying every document is enough (client decision, 2026-12-01). The document types are not
+  // checked here; the required documents are enforced when the nominator submits.
+  const [documents] = await db.query('SELECT is_verified FROM praise_nomination_documents WHERE nomination_id = ?', [nominationId])
+  if (documents.length === 0) throw new HttpError(400, 'This nomination has no documents to verify.')
   if (documents.some((document) => !document.is_verified)) {
     throw new HttpError(400, 'Verify every document before validating this nomination.')
   }

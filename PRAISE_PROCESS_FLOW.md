@@ -81,7 +81,9 @@ Role permissions are seeded by `backend/scripts/accessSeed.js` and can be change
         |
         v
 5. SECRETARIAT VALIDATION
-   Check completeness and accuracy of documents. Every document must be verified first.
+   Check completeness and accuracy of documents. Validate becomes available once every document
+   is ticked Verified. Document types are not checked here (client decision, 2026-12-01); a
+   required type not found in the checklist only shows as a reminder.
         |
         +-- fails -> DISQUALIFIED (status: disqualified)
         |     reasons (enum disqualification_reason):
@@ -200,7 +202,7 @@ PRAISE tables (all in the same database, see `backend/sql/praise_schema.sql` for
 - `praise_access_roles`, `praise_role_permissions`, `praise_user_access`, `praise_user_permission_overrides` (Access Management)
 - `praise_sessions` (login sessions), `praise_notifications` (in-app notifications), `praise_setup_steps`
 
-Business rules enforced in application code (`backend/services/`): eligibility checks, 3-year renomination gap, same-award duplicate closing, committee-member auto-relief and reinstatement, DPCR/OPCR for sections, one winner per award, grant amount never above the tier's max_amount.
+Business rules enforced in application code (`backend/services/`): eligibility checks, 3-year renomination gap, same-award duplicate closing, committee-member auto-relief and reinstatement, required documents at submit (nomination form, IPCR or DPCR/OPCR), one winner per award, grant amount never above the tier's max_amount.
 
 ## Pages (current state)
 
