@@ -13,7 +13,7 @@
 
 .award-toolbar-count {
   margin-left: auto;
-  color: #6b7280;
+  color: var(--p-muted);
   font-size: 13px;
 }
 
@@ -28,18 +28,18 @@
   flex-direction: column;
   min-width: 0;
   padding: 20px;
-  border: 1px solid rgba(0, 0, 0, 0.06);
+  border: 1px solid var(--p-border);
   border-radius: 8px;
-  background: #fff;
+  background: var(--p-surface);
   transition: border-color 0.2s ease;
 }
 
 .award-card:hover {
-  border-color: #a7f3d0;
+  border-color: var(--p-green-line);
 }
 
 .award-card.is-inactive {
-  background: #fafafa;
+  background: var(--p-subtle);
 }
 
 .award-card.is-inactive .award-card-chip {
@@ -79,8 +79,8 @@
   overflow: hidden;
   padding: 2px 8px;
   border-radius: 6px;
-  background: #f3f4f6;
-  color: #6b7280;
+  background: var(--p-fill);
+  color: var(--p-muted);
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 12px;
   text-overflow: ellipsis;
@@ -97,7 +97,7 @@
 
 .award-card-title {
   margin: 0 0 6px;
-  color: #111827;
+  color: var(--p-text);
   font-size: 16px;
   font-weight: 700;
   line-height: 1.35;
@@ -107,7 +107,7 @@
   display: -webkit-box;
   margin: 0 0 14px;
   overflow: hidden;
-  color: #6b7280;
+  color: var(--p-muted);
   font-size: 13px;
   line-height: 1.5;
   -webkit-box-orient: vertical;
@@ -129,12 +129,12 @@
 .award-card-grant {
   margin-top: auto;
   padding-top: 14px;
-  border-top: 1px solid #f3f4f6;
+  border-top: 1px solid var(--p-line);
 }
 
 .award-card-label {
   margin-bottom: 8px;
-  color: #6b7280;
+  color: var(--p-muted);
   font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -149,20 +149,20 @@
 
 .award-card-tier {
   padding: 3px 8px;
-  border: 1px solid #ecfdf5;
+  border: 1px solid var(--p-green-line);
   border-radius: 6px;
-  background: #f0fdf4;
-  color: #4b5563;
+  background: var(--p-green-tint);
+  color: var(--p-text-3);
   font-size: 13px;
   font-variant-numeric: tabular-nums;
 }
 
 .award-card-tier strong {
-  color: #064e3b;
+  color: var(--p-green-text);
 }
 
 .award-card-muted {
-  color: #6b7280;
+  color: var(--p-muted);
   font-size: 13px;
 }
 
@@ -184,8 +184,8 @@
   display: flex;
   gap: 10px;
   padding: 8px 0;
-  border-bottom: 1px solid #f3f4f6;
-  color: #374151;
+  border-bottom: 1px solid var(--p-line);
+  color: var(--p-text-2);
 }
 
 .award-criteria-list li:last-child {
@@ -251,13 +251,13 @@
   border: 0;
   border-radius: 6px;
   background: none;
-  color: #6b7280;
+  color: var(--p-muted);
   cursor: grab;
 }
 
 .award-card-handle:hover {
-  background: #f3f4f6;
-  color: #4b5563;
+  background: var(--p-fill);
+  color: var(--p-text-3);
 }
 
 .award-card-handle:focus-visible {

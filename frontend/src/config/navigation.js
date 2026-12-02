@@ -1,8 +1,8 @@
 import {
+  AppstoreOutlined,
   AuditOutlined,
   BarChartOutlined,
   CrownOutlined,
-  DashboardOutlined,
   FileTextOutlined,
   FormOutlined,
   OrderedListOutlined,
@@ -19,7 +19,7 @@ export const navigation = [
   {
     key: 'overview',
     label: 'Overview',
-    items: [{ key: 'dashboard', path: '/dashboard', label: 'Dashboard', icon: DashboardOutlined, description: 'Home page with the current cycle and nominee counts per award category.' }],
+    items: [{ key: 'dashboard', path: '/dashboard', label: 'Dashboard', icon: AppstoreOutlined, description: 'Home page with the current cycle and nominee counts per award category.' }],
   },
   {
     key: 'awards',

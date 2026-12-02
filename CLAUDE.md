@@ -66,6 +66,9 @@ starting data, safe to re-run), `backup-db` (mysqldump into `backend/backups/`),
    The look copies EMIS (green gradient sidebar card, floating header card, one white card per
    page, emerald `#065f46`, DM Sans at 14px). The font is bundled (`@fontsource-variable/dm-sans`
    in `main.jsx`), not loaded from Google Fonts, so it works on the LAN without internet.
+   There is a night mode (moon/sun button in the header, remembered per browser). In CSS, use the
+   `--p-*` colour variables from `src/theme.css` for backgrounds, text and borders instead of
+   fixed greys/whites, so new styles work in both modes.
 
 ## Client rules (settled, do not change without client approval)
 

@@ -7,7 +7,7 @@
 
 .card-list-nominee-detail {
   overflow: hidden;
-  color: #6b7280;
+  color: var(--p-muted);
   font-size: 12px;
   font-weight: 400;
   text-overflow: ellipsis;
@@ -25,12 +25,12 @@
 
 .card-list-stat-label {
   flex-shrink: 0;
-  color: #6b7280;
+  color: var(--p-muted);
 }
 
 .card-list-stat-value {
   min-width: 0;
-  color: #111827;
+  color: var(--p-text);
   font-variant-numeric: tabular-nums;
   font-weight: 600;
   text-align: right;
@@ -63,7 +63,7 @@
 
 .card-list-group-title h2 {
   margin: 0;
-  color: #111827;
+  color: var(--p-text);
   font-size: 17px;
   font-weight: 700;
 }
@@ -81,8 +81,8 @@
 
 /* An empty committee seat. */
 .award-card.is-vacant {
-  border: 1px dashed #d1d5db;
-  background: #f7fdfa;
+  border: 1px dashed var(--p-line-3);
+  background: var(--p-subtle-green);
   box-shadow: none;
 }
 

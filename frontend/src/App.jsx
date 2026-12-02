@@ -1,10 +1,11 @@
-import { ConfigProvider, Result, Spin } from 'antd'
+import { ConfigProvider, Result, Spin, theme as antdTheme } from 'antd'
 import { Routes, Route, Navigate } from 'react-router-dom'
 import AccessProvider from './components/AccessProvider'
 import RequireAccess from './components/RequireAccess'
 import RequireLogin from './components/RequireLogin'
 import { visibleNavigation } from './config/navigation'
 import { useAccess } from './hooks/useAccess'
+import { useThemeMode } from './hooks/useThemeMode'
 import MainLayout from './layouts/MainLayout'
 import AccessManagement from './pages/AccessManagement'
 import AwardCategories from './pages/AwardCategories'
@@ -38,42 +39,66 @@ function protectedPage(permission, page) {
   return <RequireAccess permission={permission}>{page}</RequireAccess>
 }
 
+// Light theme: the EMIS look. Night mode starts from Ant Design's dark algorithm with the same
+// green, lighter text tokens, and surfaces matching theme.css.
+const baseToken = {
+  // EMIS green (emerald). Links follow it too (antd otherwise takes them from the blue info color).
+  colorPrimary: '#065f46',
+  colorLink: '#047857',
+  colorBgLayout: '#f5f5f7',
+  borderRadius: 8,
+  borderRadiusLG: 16,
+  // Same typeface and sizes as EMIS: DM Sans (bundled locally, see main.jsx) at 14px, with
+  // semibold rather than bold headings. Hint text stays darker than antd's default (its
+  // 0.45 grey is below the 4.5:1 contrast minimum), and small buttons a bit taller.
+  fontFamily: "'DM Sans Variable', 'DM Sans', 'Segoe UI', sans-serif",
+  fontSize: 14,
+  fontWeightStrong: 600,
+  fontSizeHeading1: 30,
+  fontSizeHeading2: 24,
+  fontSizeHeading3: 20,
+  fontSizeHeading4: 17,
+  fontSizeHeading5: 15,
+  colorTextHeading: '#111827',
+  colorTextTertiary: 'rgba(0, 0, 0, 0.6)',
+  colorTextDescription: 'rgba(0, 0, 0, 0.6)',
+  colorTextPlaceholder: 'rgba(0, 0, 0, 0.45)',
+  controlHeightSM: 28,
+}
+
+const darkToken = {
+  colorPrimary: '#059669',
+  colorLink: '#34d399',
+  colorBgLayout: '#0b100f',
+  colorBgContainer: '#141b19',
+  colorBgElevated: '#1a2321',
+  colorBorder: '#2f3a37',
+  colorBorderSecondary: '#232c2a',
+  colorTextHeading: '#e8ecea',
+  colorTextTertiary: 'rgba(255, 255, 255, 0.6)',
+  colorTextDescription: 'rgba(255, 255, 255, 0.6)',
+  colorTextPlaceholder: 'rgba(255, 255, 255, 0.4)',
+}
+
+function themeFor(isDark) {
+  return {
+    algorithm: isDark ? antdTheme.darkAlgorithm : antdTheme.defaultAlgorithm,
+    token: isDark ? { ...baseToken, ...darkToken } : baseToken,
+    components: {
+      Button: { borderRadius: 10, fontWeight: 600, primaryShadow: isDark ? 'none' : '0 3px 10px rgba(6, 95, 70, 0.25)' },
+      Table: isDark
+        ? { headerBg: '#18201e', headerSplitColor: 'transparent', borderColor: '#222b28', rowHoverBg: '#1a2421' }
+        : { headerBg: '#fafafa', headerSplitColor: 'transparent', borderColor: '#f0f0f0' },
+      Card: { headerFontSize: 16 },
+      Progress: { defaultColor: '#059669', colorSuccess: isDark ? '#10b981' : '#047857', remainingColor: isDark ? '#29332f' : '#f3f4f6' },
+    },
+  }
+}
+
 export default function App() {
+  const { isDark } = useThemeMode()
   return (
-    <ConfigProvider
-      theme={{
-        token: {
-          // EMIS green (emerald). Links follow it too (antd otherwise takes them from the blue info color).
-          colorPrimary: '#065f46',
-          colorLink: '#047857',
-          colorBgLayout: '#f5f5f7',
-          borderRadius: 8,
-          borderRadiusLG: 16,
-          // Same typeface and sizes as EMIS: DM Sans (bundled locally, see main.jsx) at 14px, with
-          // semibold rather than bold headings. Hint text stays darker than antd's default (its
-          // 0.45 grey is below the 4.5:1 contrast minimum), and small buttons a bit taller.
-          fontFamily: "'DM Sans Variable', 'DM Sans', 'Segoe UI', sans-serif",
-          fontSize: 14,
-          fontWeightStrong: 600,
-          fontSizeHeading1: 30,
-          fontSizeHeading2: 24,
-          fontSizeHeading3: 20,
-          fontSizeHeading4: 17,
-          fontSizeHeading5: 15,
-          colorTextHeading: '#111827',
-          colorTextTertiary: 'rgba(0, 0, 0, 0.6)',
-          colorTextDescription: 'rgba(0, 0, 0, 0.6)',
-          colorTextPlaceholder: 'rgba(0, 0, 0, 0.45)',
-          controlHeightSM: 28,
-        },
-        components: {
-          Button: { borderRadius: 10, fontWeight: 600, primaryShadow: '0 3px 10px rgba(6, 95, 70, 0.25)' },
-          Table: { headerBg: '#fafafa', headerSplitColor: 'transparent', borderColor: '#f0f0f0' },
-          Card: { headerFontSize: 16 },
-          Progress: { defaultColor: '#059669', colorSuccess: '#047857', remainingColor: '#f3f4f6' },
-        },
-      }}
-    >
+    <ConfigProvider theme={themeFor(isDark)}>
       <AccessProvider>
         <Routes>
           <Route path="/login" element={<Login />} />

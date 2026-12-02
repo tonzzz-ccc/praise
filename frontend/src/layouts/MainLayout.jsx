@@ -20,6 +20,8 @@ import {
   MenuFoldOutlined,
   MenuOutlined,
   MenuUnfoldOutlined,
+  MoonOutlined,
+  SunOutlined,
   TrophyOutlined,
 } from '@ant-design/icons'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
@@ -27,6 +29,7 @@ import { findActivePath, navigation, visibleNavigation } from '../config/navigat
 import { useAccess } from '../hooks/useAccess'
 import { useApi } from '../hooks/useApi'
 import { brandingLogo, useBranding } from '../hooks/useBranding'
+import { useThemeMode } from '../hooks/useThemeMode'
 import NotificationBell from '../components/NotificationBell'
 import { listCycles, profilePhotoUrl } from '../services/api'
 import { playFarewell } from '../utils/fireworks'
@@ -142,6 +145,7 @@ export default function MainLayout() {
   const screens = Grid.useBreakpoint()
   const branding = useBranding()
   const sidebarLogo = brandingLogo(branding, 'sidebar')
+  const themeMode = useThemeMode()
 
   // Play the farewell, then sign out. playFarewell signs out immediately if motion is reduced
   // or the animation cannot run, so logout is never blocked.
@@ -288,6 +292,13 @@ export default function MainLayout() {
                 labelRender={({ label }) => (screens.xl ? <>Viewing as: {label}</> : label)}
               />
             )}
+            <Button
+              className="praise-header-icon-button"
+              aria-label={themeMode.isDark ? 'Switch to day mode' : 'Switch to night mode'}
+              title={themeMode.isDark ? 'Day mode' : 'Night mode'}
+              icon={themeMode.isDark ? <SunOutlined /> : <MoonOutlined />}
+              onClick={themeMode.toggle}
+            />
             <NotificationBell />
             <Dropdown
               trigger={['click']}

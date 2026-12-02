@@ -4,6 +4,8 @@ import { createBrowserRouter, RouterProvider } from 'react-router-dom'
 // DM Sans (the EMIS font) is bundled with the app, so it shows on the LAN without internet.
 import '@fontsource-variable/dm-sans'
 import App from './App.jsx'
+import ThemeModeProvider from './components/ThemeModeProvider'
+import './theme.css'
 import './index.css'
 
 // A data router (instead of BrowserRouter) so pages can use useBlocker, e.g. the nomination
@@ -12,6 +14,8 @@ const router = createBrowserRouter([{ path: '*', element: <App /> }])
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    <RouterProvider router={router} />
+    <ThemeModeProvider>
+      <RouterProvider router={router} />
+    </ThemeModeProvider>
   </StrictMode>,
 )

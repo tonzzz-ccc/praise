@@ -8,7 +8,7 @@
 /* The count after each status, as plain lighter text (no bubble). */
 .nominations-tab-count {
   margin-left: 3px;
-  color: #9ca3af;
+  color: var(--p-faint);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
@@ -32,7 +32,7 @@
   align-items: center;
   gap: 8px;
   margin: 2px 0 14px;
-  color: #374151;
+  color: var(--p-text-2);
   font-size: 13px;
   font-weight: 500;
 }
@@ -46,14 +46,14 @@
 
 .nomination-card-avatar.ant-avatar {
   flex-shrink: 0;
-  background: #ecfdf5;
-  color: #065f46;
+  background: var(--p-green-tint);
+  color: var(--p-green-text);
   font-size: 12px;
   font-weight: 700;
 }
 
 .nomination-card-date {
-  color: #374151;
+  color: var(--p-text-2);
   font-size: 13px;
   font-variant-numeric: tabular-nums;
 }
@@ -61,7 +61,7 @@
 .nomination-card-meta {
   margin-top: 4px;
   overflow: hidden;
-  color: #6b7280;
+  color: var(--p-muted);
   font-size: 13px;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -71,7 +71,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  color: #6b7280;
+  color: var(--p-muted);
   font-size: 13px;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -83,7 +83,7 @@
   height: 6px;
   overflow: hidden;
   border-radius: 999px;
-  background: #f3f4f6;
+  background: var(--p-fill);
 }
 
 .nomination-card-progress-track div {
@@ -99,9 +99,9 @@
 
 .nominations-empty {
   padding: 40px 16px;
-  border: 1px dashed #e5e7eb;
+  border: 1px dashed var(--p-line-2);
   border-radius: 14px;
-  background: #f7fdfa;
+  background: var(--p-subtle-green);
 }
 
 @media (max-width: 767px) {
@@ -112,7 +112,7 @@
 
 /* ---- Table view (EMIS Service Request style) ---- */
 .nominations-table .ant-table {
-  border: 1px solid #f0f0f0;
+  border: 1px solid var(--p-line);
   border-radius: 14px;
   overflow: hidden;
 }
@@ -122,7 +122,7 @@
 }
 
 .nominations-no {
-  color: #6b7280;
+  color: var(--p-muted);
   font-variant-numeric: tabular-nums;
   font-weight: 600;
 }
@@ -142,31 +142,31 @@
 }
 
 .nominations-award-name {
-  color: #111827;
+  color: var(--p-text);
   font-weight: 600;
   line-height: 1.3;
 }
 
 .nominations-award-sub {
   margin-top: 2px;
-  color: #6b7280;
+  color: var(--p-muted);
   font-size: 13px;
 }
 
 .nominations-muted {
-  color: #4b5563;
+  color: var(--p-text-3);
   font-size: 13px;
   white-space: nowrap;
 }
 
 .nominations-muted .anticon {
   margin-right: 4px;
-  color: #9ca3af;
+  color: var(--p-faint);
 }
 
 .nominations-small {
   margin-top: 2px;
-  color: #6b7280;
+  color: var(--p-muted);
   font-size: 12px;
 }
 

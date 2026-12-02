@@ -21,7 +21,7 @@
   font-size: 26px;
   font-weight: 600;
   line-height: 1.25;
-  color: rgba(0, 0, 0, 0.88);
+  color: var(--p-text);
   font-variant-numeric: tabular-nums;
 }
 
@@ -90,7 +90,7 @@
     overflow: visible !important;
     margin: 0 !important;
     padding: 0 !important;
-    background: #fff !important;
+    background: var(--p-surface) !important;
   }
 
   .report-page .page-header {

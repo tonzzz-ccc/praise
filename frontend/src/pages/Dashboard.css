@@ -119,9 +119,9 @@
   justify-content: space-between;
   gap: 16px;
   padding: 20px 22px;
-  border: 1px solid rgba(0, 0, 0, 0.06);
+  border: 1px solid var(--p-border);
   border-radius: 16px;
-  background: #fff;
+  background: var(--p-surface);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04), 0 1px 2px rgba(0, 0, 0, 0.03);
   transition: transform 0.15s ease, box-shadow 0.15s ease;
 }
@@ -146,7 +146,7 @@
 }
 
 .dash-stat-label {
-  color: #6b7280;
+  color: var(--p-muted);
   font-size: 11.5px;
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -155,7 +155,7 @@
 
 .dash-stat-value {
   margin: 6px 0 4px;
-  color: #111827;
+  color: var(--p-text);
   font-size: 26px;
   font-weight: 700;
   line-height: 1.15;
@@ -164,7 +164,7 @@
 }
 
 .dash-stat-note {
-  color: #6b7280;
+  color: var(--p-muted);
   font-size: 13px;
 }
 
@@ -195,9 +195,9 @@
 
 /* ---- Nominees per award ---- */
 .dash-panel {
-  border: 1px solid rgba(0, 0, 0, 0.06);
+  border: 1px solid var(--p-border);
   border-radius: 16px;
-  background: #fff;
+  background: var(--p-surface);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04), 0 1px 2px rgba(0, 0, 0, 0.03);
 }
 
@@ -206,7 +206,7 @@
   align-items: center;
   gap: 12px;
   padding: 16px 22px;
-  border-bottom: 1px solid #f3f4f6;
+  border-bottom: 1px solid var(--p-line);
 }
 
 .dash-panel-icon {
@@ -217,28 +217,28 @@
   align-items: center;
   justify-content: center;
   border-radius: 12px;
-  background: #ecfdf5;
-  color: #065f46;
+  background: var(--p-green-tint);
+  color: var(--p-green-text);
   font-size: 17px;
 }
 
 .dash-panel-title {
   margin: 0;
-  color: #111827;
+  color: var(--p-text);
   font-size: 15px;
   font-weight: 600;
 }
 
 .dash-panel-sub {
   margin: 2px 0 0;
-  color: #6b7280;
+  color: var(--p-muted);
   font-size: 12.5px;
 }
 
 .dash-panel-empty {
   margin: 0;
   padding: 24px 22px;
-  color: #6b7280;
+  color: var(--p-muted);
 }
 
 /* Two columns of awards on wide screens, one on narrow ones. */
@@ -295,7 +295,7 @@
 .dash-award-name {
   min-width: 0;
   overflow: hidden;
-  color: #111827;
+  color: var(--p-text);
   font-weight: 500;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -303,7 +303,7 @@
 
 .dash-award-count {
   flex-shrink: 0;
-  color: #065f46;
+  color: var(--p-green-text);
   font-size: 13px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
@@ -313,7 +313,7 @@
   height: 6px;
   overflow: hidden;
   border-radius: 999px;
-  background: #f3f4f6;
+  background: var(--p-fill);
 }
 
 .dash-award-track div {
@@ -324,13 +324,13 @@
 
 /* Awards nobody has been nominated for yet are muted. */
 .dash-award.is-empty .dash-award-rank {
-  background: #f3f4f6;
-  color: #9ca3af;
+  background: var(--p-fill);
+  color: var(--p-faint);
 }
 
 .dash-award.is-empty .dash-award-name,
 .dash-award.is-empty .dash-award-count {
-  color: #9ca3af;
+  color: var(--p-faint);
 }
 
 @media (max-width: 575px) {
