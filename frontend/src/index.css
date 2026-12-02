@@ -614,27 +614,31 @@ body {
 
 /* ---- Shared controls, matched to EMIS ---- */
 
-/* Status filters (Segmented) as separate pills: grey, the chosen one dark green. */
+/* Status filters (Segmented) as separate outlined pills; the chosen one is solid dark green. */
 .praise-page .ant-segmented {
   padding: 0;
   background: transparent;
 }
 
 .praise-page .ant-segmented .ant-segmented-group {
-  gap: 6px;
+  gap: 8px;
   flex-wrap: wrap;
 }
 
 .praise-page .ant-segmented .ant-segmented-item {
+  border: 1px solid #e5e7eb;
   border-radius: 999px;
-  background: #f3f4f6;
+  background: #fff;
   color: #4b5563;
+  font-size: 13.5px;
   font-weight: 600;
+  transition: background-color 0.15s, border-color 0.15s, color 0.15s;
 }
 
 .praise-page .ant-segmented .ant-segmented-item:hover:not(.ant-segmented-item-selected):not(.ant-segmented-item-disabled) {
-  background: #e5e7eb;
-  color: #111827;
+  border-color: #a7f3d0;
+  background: #f0fdf4;
+  color: #065f46;
 }
 
 .praise-page .ant-segmented .ant-segmented-item::after {
@@ -643,14 +647,17 @@ body {
 
 .praise-page .ant-segmented .ant-segmented-item-selected,
 .praise-page .ant-segmented .ant-segmented-thumb {
+  border-color: #065f46;
   border-radius: 999px;
-  background: #064e3b;
+  background: #065f46;
   color: #fff;
-  box-shadow: none;
+  box-shadow: 0 2px 6px rgba(6, 95, 70, 0.2);
 }
 
 .praise-page .ant-segmented .ant-segmented-item-label {
-  padding-inline: 14px;
+  min-height: 32px;
+  line-height: 32px;
+  padding-inline: 16px;
 }
 
 /* Table headers: small grey capitals on a light band. */

@@ -4,7 +4,8 @@ import { AppstoreOutlined } from '@ant-design/icons'
 import { useLocation } from 'react-router-dom'
 import { findActivePath, navigation } from '../config/navigation'
 
-const navItems = navigation.flatMap((category) => category.items)
+// Each page with its menu icon; sub-pages without one (System Settings) use their group's icon.
+const navItems = navigation.flatMap((category) => category.items.map((item) => ({ ...item, icon: item.icon ?? category.icon })))
 
 // One consistent header for every page, drawn as the title band of the page card (as in EMIS):
 // the page's menu icon on a green tile, a title, an optional muted subtitle, and an optional

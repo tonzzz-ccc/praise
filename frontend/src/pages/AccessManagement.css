@@ -1,10 +1,24 @@
 /* The negative margin cancels the page container's padding, so this card is the page surface. */
 .am-card {
-  margin: -24px;
+  /* Fills the whole page card, edge to edge and top to bottom, so the footer with the page
+     numbers sits at the bottom of the page even when there are few rows. */
+  --pad: var(--page-pad, 24px);
+  min-height: calc(100% + var(--pad) * 2);
+  margin: calc(var(--pad) * -1);
+  display: flex;
+  flex-direction: column;
   overflow: hidden;
   background: #fff;
-  border: 1px solid rgba(0, 0, 0, 0.05);
-  border-radius: 8px;
+}
+
+/* The table takes the space left between the toolbar and the footer. */
+.am-card > .ant-table-wrapper,
+.am-card > .am-empty {
+  flex: 1;
+}
+
+.am-card > .am-footer {
+  margin-top: auto;
 }
 
 .am-card-header {
@@ -568,11 +582,6 @@
 }
 
 @media (max-width: 575px) {
-  /* Phones pad the page container by 16px, not 24px. */
-  .am-card {
-    margin: -16px;
-  }
-
   .am-card-header,
   .am-filter-bar,
   .am-count-bar,

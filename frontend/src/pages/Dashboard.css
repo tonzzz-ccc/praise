@@ -12,7 +12,7 @@
   box-sizing: border-box;
 }
 
-/* ---- Nomination period banner ---- */
+/* ---- Nomination period banner: one green row, a thin progress line along the bottom ---- */
 .dash-hero {
   position: relative;
   overflow: hidden;
@@ -20,92 +20,74 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 24px;
-  padding: 28px 32px;
-  border-radius: 18px;
-  background: linear-gradient(120deg, #064e3b 0%, #065f46 40%, #047857 75%, #059669 100%);
+  gap: 16px 24px;
+  padding: 22px 28px 26px;
+  border-radius: 16px;
+  background: linear-gradient(120deg, #064e3b, #047857);
   color: #fff;
-  box-shadow: 0 12px 32px rgba(4, 120, 87, 0.22);
 }
 
-/* The same soft glow and dot pattern as the sidebar. */
-.dash-hero::before,
-.dash-hero::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-
-.dash-hero::before {
-  background: radial-gradient(ellipse 60% 120% at 100% 0%, rgba(110, 231, 183, 0.22) 0%, transparent 60%);
-}
-
-.dash-hero::after {
-  background-image: radial-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px);
-  background-size: 18px 18px;
-}
-
-.dash-hero > * {
-  position: relative;
-  z-index: 1;
-}
-
-.dash-hero-main {
+.dash-hero-text {
   min-width: 0;
 }
 
-.dash-hero-pill {
-  display: inline-flex;
+.dash-hero-title {
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  padding: 4px 12px;
+  gap: 10px;
+  margin: 0;
+  color: #fff;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.dash-hero-status {
+  padding: 2px 10px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.14);
-  color: rgba(255, 255, 255, 0.9);
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
   font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.04em;
 }
 
-.dash-hero-pill-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.6);
-}
-
-.dash-hero-pill.is-open .dash-hero-pill-dot {
+.dash-hero-status.is-open {
   background: #6ee7b7;
-  box-shadow: 0 0 0 3px rgba(110, 231, 183, 0.25);
-}
-
-.dash-hero-title {
-  margin: 12px 0 4px;
-  color: #fff;
-  font-size: 26px;
-  font-weight: 700;
-  line-height: 1.2;
-  letter-spacing: -0.02em;
+  color: #064e3b;
 }
 
 .dash-hero-dates {
-  margin: 0;
+  margin: 4px 0 0;
   color: rgba(255, 255, 255, 0.75);
   font-size: 14px;
 }
 
-.dash-hero-dates .anticon {
-  margin-right: 4px;
+.dash-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 20px;
+}
+
+.dash-hero-count {
+  color: rgba(255, 255, 255, 0.8);
+  font-size: 15px;
+  white-space: nowrap;
+}
+
+.dash-hero-count strong {
+  color: #fff;
+  font-size: 26px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 
 .dash-hero-cta.ant-btn {
-  margin-top: 20px;
   border: 0;
   background: #fff;
   color: #065f46;
   font-weight: 700;
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.15);
 }
 
 .dash-hero-cta.ant-btn:hover {
@@ -113,57 +95,18 @@
   color: #064e3b !important;
 }
 
-.dash-hero-side {
-  flex: 0 1 320px;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  padding: 18px 20px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 16px;
-  background: rgba(255, 255, 255, 0.08);
-  backdrop-filter: blur(4px);
-}
-
-.dash-hero-count {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-}
-
-.dash-hero-count-value {
-  font-size: 48px;
-  font-weight: 700;
-  line-height: 1;
-  letter-spacing: -0.03em;
-  font-variant-numeric: tabular-nums;
-}
-
-.dash-hero-count-unit {
-  color: rgba(255, 255, 255, 0.8);
-  font-size: 15px;
-  font-weight: 500;
-}
-
-.dash-hero-progress {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  color: rgba(255, 255, 255, 0.7);
-  font-size: 12px;
-}
-
 .dash-hero-track {
-  height: 8px;
-  overflow: hidden;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.18);
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 4px;
+  background: rgba(255, 255, 255, 0.15);
 }
 
 .dash-hero-track div {
   height: 100%;
-  border-radius: 999px;
-  background: linear-gradient(90deg, #a7f3d0, #6ee7b7);
+  background: #6ee7b7;
 }
 
 /* ---- Summary tiles ---- */
@@ -392,14 +335,10 @@
 
 @media (max-width: 575px) {
   .dash-hero {
-    padding: 22px 20px;
+    padding: 18px 18px 22px;
   }
 
   .dash-hero-title {
-    font-size: 22px;
-  }
-
-  .dash-hero-side {
-    flex-basis: 100%;
+    font-size: 18px;
   }
 }

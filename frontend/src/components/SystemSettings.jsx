@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Alert, Button, Card, Flex, Form, Input, Popconfirm, Typography, Upload, message as antdMessage } from 'antd'
+import { Alert, Button, Card, Col, Flex, Form, Input, Popconfirm, Row, Typography, Upload, message as antdMessage } from 'antd'
 import { DeleteOutlined, TrophyOutlined, UploadOutlined } from '@ant-design/icons'
 import { brandingDefaults, brandingLogo, setBranding, useBranding } from '../hooks/useBranding'
 import { removeLogo, saveBrandingTexts, uploadLogo } from '../services/api'
@@ -19,7 +19,7 @@ const logoSlots = [
   {
     slot: 'login_background',
     title: 'Login page background',
-    help: 'Photo behind the blue panel of the login page, under a blue tint. Use a wide image, at least 1600 pixels across. Default: the bundled photo.',
+    help: 'Photo behind the green panel of the login page, under a green tint. Use a wide image, at least 1600 pixels across. Default: the bundled photo.',
     wide: true,
   },
 ]
@@ -118,7 +118,8 @@ export default function SystemSettings() {
   }
 
   return (
-    <Flex vertical gap={16} style={{ maxWidth: 720 }}>
+    // Full width: names on the left and logos on the right on wide screens, stacked on narrow ones.
+    <Flex vertical gap={16}>
       {messageHolder}
       <Alert
         type="info"
@@ -126,44 +127,49 @@ export default function SystemSettings() {
         title="These settings are shared with EMIS. The center name is EMIS's agency name, so changing it here also changes it in EMIS."
       />
 
-      <Card title="Agency Names">
-        {branding && (
-          <Form
-            form={form}
-            layout="vertical"
-            initialValues={{ agency_name: branding.texts.agency_name ?? '', center_name: branding.texts.center_name ?? '' }}
-            onFinish={saveTexts}
-            onValuesChange={() => setSaveError(null)}
-          >
-            <Form.Item
-              name="agency_name"
-              label="Agency name"
-              extra={`Shown above PRAISE on the login page and in its footer. Leave empty for "${brandingDefaults.agency_name}".`}
-            >
-              <Input maxLength={50} placeholder={brandingDefaults.agency_name} />
-            </Form.Item>
-            <Form.Item
-              name="center_name"
-              label="Center name"
-              extra={`Shown at the bottom of the login page's blue panel. Leave empty for "${brandingDefaults.center_name}".`}
-            >
-              <Input maxLength={255} placeholder={brandingDefaults.center_name} />
-            </Form.Item>
-            {saveError && <Alert type="error" title={saveError} style={{ marginBottom: 16 }} />}
-            <Button type="primary" htmlType="submit" loading={saving}>
-              Save Names
-            </Button>
-          </Form>
-        )}
-      </Card>
-
-      <Card title="Logos and Background" extra={<Typography.Text type="secondary">PNG, JPG or WebP · up to 5 MB</Typography.Text>}>
-        <Flex vertical gap={20}>
-          {logoSlots.map((item) => (
-            <LogoRow key={item.slot} {...item} branding={branding} onChange={handleChange} />
-          ))}
-        </Flex>
-      </Card>
+      <Row gutter={[16, 16]} align="top">
+        <Col xs={24} xl={10}>
+          <Card title="Agency Names">
+            {branding && (
+              <Form
+                form={form}
+                layout="vertical"
+                initialValues={{ agency_name: branding.texts.agency_name ?? '', center_name: branding.texts.center_name ?? '' }}
+                onFinish={saveTexts}
+                onValuesChange={() => setSaveError(null)}
+              >
+                <Form.Item
+                  name="agency_name"
+                  label="Agency name"
+                  extra={`Shown above PRAISE on the login page and in its footer. Leave empty for "${brandingDefaults.agency_name}".`}
+                >
+                  <Input maxLength={50} placeholder={brandingDefaults.agency_name} />
+                </Form.Item>
+                <Form.Item
+                  name="center_name"
+                  label="Center name"
+                  extra={`Shown at the bottom of the login page's green panel. Leave empty for "${brandingDefaults.center_name}".`}
+                >
+                  <Input maxLength={255} placeholder={brandingDefaults.center_name} />
+                </Form.Item>
+                {saveError && <Alert type="error" title={saveError} style={{ marginBottom: 16 }} />}
+                <Button type="primary" htmlType="submit" loading={saving}>
+                  Save Names
+                </Button>
+              </Form>
+            )}
+          </Card>
+        </Col>
+        <Col xs={24} xl={14}>
+          <Card title="Logos and Background" extra={<Typography.Text type="secondary">PNG, JPG or WebP · up to 5 MB</Typography.Text>}>
+            <Flex vertical gap={20}>
+              {logoSlots.map((item) => (
+                <LogoRow key={item.slot} {...item} branding={branding} onChange={handleChange} />
+              ))}
+            </Flex>
+          </Card>
+        </Col>
+      </Row>
     </Flex>
   )
 }

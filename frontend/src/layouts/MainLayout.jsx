@@ -47,6 +47,9 @@ const siderMenuTheme = {
       itemActiveBg: 'rgba(255, 255, 255, 0.14)',
       itemSelectedBg: 'rgba(255, 255, 255, 0.18)',
       itemSelectedColor: '#fff',
+      // A group holding the current page (System Settings) would otherwise take the primary green,
+      // which matches the sidebar and hides its label.
+      subMenuItemSelectedColor: '#fff',
       groupTitleColor: 'rgba(255, 255, 255, 0.5)',
       activeBarBorderWidth: 0,
       itemHeight: 44,

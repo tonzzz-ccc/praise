@@ -30,7 +30,7 @@ function windowState(cycle) {
   const daysLeft = Math.round((end - today) / DAY) + 1
   return {
     isOpen: true,
-    label: 'Nominations open',
+    label: 'Open',
     count: daysLeft,
     unit: daysLeft === 1 ? 'day left' : 'days left',
     percent: Math.round(((totalDays - daysLeft) / totalDays) * 100),
@@ -67,15 +67,20 @@ function NominationPeriod({ cycles, error }) {
   const state = windowState(cycle)
   return (
     <section className="dash-hero" aria-label="Nomination period">
-      <div className="dash-hero-main">
-        <span className={`dash-hero-pill${state.isOpen ? ' is-open' : ''}`}>
-          <span className="dash-hero-pill-dot" aria-hidden />
-          {state.label}
-        </span>
-        <h2 className="dash-hero-title">{cycle.name} nominations</h2>
+      <div className="dash-hero-text">
+        <h2 className="dash-hero-title">
+          {cycle.name} nominations
+          <span className={`dash-hero-status${state.isOpen ? ' is-open' : ''}`}>{state.isOpen ? 'Open' : state.label}</span>
+        </h2>
         <p className="dash-hero-dates">
-          <CalendarOutlined /> {formatDate(cycle.nomination_start)} to {formatDate(cycle.nomination_end)}
+          {formatDate(cycle.nomination_start)} to {formatDate(cycle.nomination_end)}
         </p>
+      </div>
+
+      <div className="dash-hero-actions">
+        <div className="dash-hero-count">
+          <strong>{state.count}</strong> {state.unit}
+        </div>
         {state.isOpen && can('nominations.create') && (
           <Link to="/nominations/new">
             <Button size="large" icon={<PlusOutlined />} className="dash-hero-cta">
@@ -85,24 +90,9 @@ function NominationPeriod({ cycles, error }) {
         )}
       </div>
 
-      <div className="dash-hero-side">
-        <div className="dash-hero-count">
-          <span className="dash-hero-count-value">{state.count}</span>
-          <span className="dash-hero-count-unit">{state.unit}</span>
-        </div>
-        <div className="dash-hero-progress">
-          <div
-            className="dash-hero-track"
-            role="progressbar"
-            aria-label="Nomination period elapsed"
-            aria-valuenow={state.percent}
-            aria-valuemin={0}
-            aria-valuemax={100}
-          >
-            <div style={{ width: `${state.percent}%` }} />
-          </div>
-          <span>{state.percent}% of the period has passed</span>
-        </div>
+      {/* How much of the nomination period has passed. */}
+      <div className="dash-hero-track" role="progressbar" aria-label="Nomination period elapsed" aria-valuenow={state.percent} aria-valuemin={0} aria-valuemax={100}>
+        <div style={{ width: `${state.percent}%` }} />
       </div>
     </section>
   )

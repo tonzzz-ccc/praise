@@ -670,6 +670,8 @@ export default function AccessManagement() {
             <Select
               aria-labelledby="am-page-size-label"
               size="small"
+              // The list is wider than the small box, so "20" and "50" are not cut to "2…" and "5…".
+              popupMatchSelectWidth={false}
               value={pageSize}
               onChange={(value) => {
                 setPageSize(value)
