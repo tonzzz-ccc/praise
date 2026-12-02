@@ -41,6 +41,10 @@ Role permissions are seeded by `backend/scripts/accessSeed.js` and can be change
 ```
 1. NOMINATE
    Nominator: immediate supervisor, co-employee, or any private person/organization.
+   The signed-in employee is the nominator automatically (no nominator section on the form);
+   they are recorded as "supervisor" when EMIS lists them as the nominee's immediate supervisor,
+   otherwise "co-employee". A private person/organization has no account: the Secretariat
+   encodes their paper nomination with "On behalf of a private person or organization".
    Select award category, then nominee (individual) or section (group/team).
    Duplicate nominations are allowed (any nominator, any award). Nominators are not told that
    someone is already nominated.
@@ -66,13 +70,14 @@ Role permissions are seeded by `backend/scripts/accessSeed.js` and can be change
         |
         v
 3. COMPLETE DOCUMENTS (status: draft)
-   Required documents, each uploaded in its own slot on the nomination page (Submit is blocked
-   until they are attached):
-   - fully accomplished nomination form
+   Required: fully accomplished nomination form.
+   Other documents as required:
+   - awards and commendations
    - individual: IPCR (Very Satisfactory or higher, last 2 periods) with supervisor remarks
    - section/group: a DPCR or an OPCR (either one; same rating rule)
-   Supporting documents, at least one per criterion: awards and commendations, publications,
-   photos and testimonials, other supporting documents.
+   - publications, photos and testimonials, other supporting documents
+   The form only asks for documents per criterion (at least one each). The system does not
+   check for the nomination form or IPCR/DPCR/OPCR; the Secretariat checks them at validation.
    Only the creator edits a draft, and can delete it.
         |
         v
@@ -202,7 +207,7 @@ PRAISE tables (all in the same database, see `backend/sql/praise_schema.sql` for
 - `praise_access_roles`, `praise_role_permissions`, `praise_user_access`, `praise_user_permission_overrides` (Access Management)
 - `praise_sessions` (login sessions), `praise_notifications` (in-app notifications), `praise_setup_steps`
 
-Business rules enforced in application code (`backend/services/`): eligibility checks, 3-year renomination gap, same-award duplicate closing, committee-member auto-relief and reinstatement, required documents at submit (nomination form, IPCR or DPCR/OPCR), one winner per award, grant amount never above the tier's max_amount.
+Business rules enforced in application code (`backend/services/`): eligibility checks, 3-year renomination gap, same-award duplicate closing, committee-member auto-relief and reinstatement, one winner per award, grant amount never above the tier's max_amount.
 
 ## Pages (current state)
 
@@ -211,7 +216,7 @@ Business rules enforced in application code (`backend/services/`): eligibility c
 | Login, Forgot Password | Done. Sign in with an EMIS username or PDS email and password, checked read-only against EMIS. Password resets stay in EMIS. The built-in Admin account (`ADMIN_USERNAME` / `ADMIN_PASSWORD` in `backend/.env`) has no EMIS record |
 | Dashboard | Done |
 | Award Categories | Done. Add/edit (no delete), system-generated code. Deactivating hides a category everywhere and keeps its records; only the Secretariat and Admin see and reactivate inactive ones |
-| Nominations list and Nomination form | Done. Live eligibility panel, documents per criterion, required-document slots (nomination form, IPCR or DPCR/OPCR), nominators can delete their own drafts |
+| Nominations list and Nomination form | Done. Live eligibility panel, documents per criterion, nominators can delete their own drafts |
 | Validation | Done. Document checklist, validate or disqualify with reason. Nobody reviews a nomination they are the nominee, nominator or a group member of |
 | Committee | Done. Roster per cycle (1 Chairperson, 3 Secretariat, 5 Members, no alternates), relieve with a reason, remove a mistaken entry |
 | Screening | Done. 0-4 rating matrix, results for the Secretariat, finalize per award/level |

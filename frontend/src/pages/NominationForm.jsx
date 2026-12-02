@@ -1,30 +1,26 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useState } from 'react'
 import {
   Alert,
   Avatar,
   Button,
+  Checkbox,
   Col,
   Flex,
   Form,
   Input,
   message,
+  Modal,
   Popconfirm,
-  Progress,
-  Radio,
   Result,
   Row,
   Select,
   Spin,
-  Steps,
   Tag,
   Typography,
   Upload,
 } from 'antd'
 import {
-  CheckCircleFilled,
   CheckOutlined,
-  ClockCircleOutlined,
-  CloseCircleFilled,
   DeleteOutlined,
   InboxOutlined,
   PaperClipOutlined,
@@ -34,6 +30,7 @@ import {
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import EligibilityPanel from '../components/EligibilityPanel'
 import PageHeader from '../components/PageHeader'
+import { useAccess } from '../hooks/useAccess'
 import { useApi } from '../hooks/useApi'
 import { useUnsavedChangesGuard } from '../hooks/useUnsavedChangesGuard'
 import {
@@ -47,12 +44,11 @@ import {
   listCycles,
   listEmployees,
   listSections,
-  listSupervisors,
   updateNomination,
   uploadDocument,
 } from '../services/api'
 import { formatDate, formatTier, todayString } from '../utils/format'
-import { nominationCriteria, nominatorTypeOptions } from '../utils/nominations'
+import { nominationCriteria } from '../utils/nominations'
 import './NominationForm.css'
 
 const searchByLabel = { optionFilterProp: 'label' }
@@ -104,35 +100,6 @@ function canReceiveAward(employee, category) {
   return statusOk && fitsGrantLevel(employee, category)
 }
 
-// Documents the Secretariat needs before validating, each uploaded in its own slot. Individual
-// nominees need an IPCR; sections need a DPCR or an OPCR (either one).
-const requiredDocuments = {
-  nomination_form: {
-    label: 'Nomination form',
-    help: 'The signed, fully accomplished nomination form.',
-    error: 'Attach the nomination form.',
-  },
-  ipcr: {
-    label: 'IPCR',
-    help: "The nominee's IPCR for the last 2 rating periods, with supervisor remarks.",
-    error: 'Attach the IPCR.',
-  },
-  dpcr: { label: 'DPCR', help: 'Attach a DPCR or an OPCR. Either one is enough.', error: 'Attach a DPCR or an OPCR.' },
-  opcr: { label: 'OPCR', help: 'Attach a DPCR or an OPCR. Either one is enough.', error: 'Attach a DPCR or an OPCR.' },
-}
-const individualDocumentTypes = ['nomination_form', 'ipcr']
-const sectionDocumentTypes = ['nomination_form', 'dpcr', 'opcr']
-
-// Same rule as findMissingDocuments in the backend.
-function findMissingRequired(filesByType, isSectionAward) {
-  const has = (type) => (filesByType[type] ?? []).length > 0
-  return [
-    ...(has('nomination_form') ? [] : ['Nomination form']),
-    ...(!isSectionAward && !has('ipcr') ? ['IPCR'] : []),
-    ...(isSectionAward && !has('dpcr') && !has('opcr') ? ['DPCR or OPCR'] : []),
-  ]
-}
-
 function toFileItem(document) {
   return {
     uid: String(document.id),
@@ -144,29 +111,18 @@ function toFileItem(document) {
   }
 }
 
-const isRequiredDocument = (document) => !document.criterion && document.doc_type in requiredDocuments
-
 // Groups a draft's saved supporting documents into one file list per criterion, so each
 // criterion's upload shows its own files. Documents with no (or an unknown) criterion go under the
-// first criterion, except required documents, which have their own slots.
+// first criterion.
 function groupSavedDocuments(draft) {
   const byCriterion = Object.fromEntries(nominationCriteria.map((criterion) => [criterion.key, []]))
   for (const document of draft?.documents ?? []) {
-    if (isRequiredDocument(document)) continue
     const key = nominationCriteria.some((criterion) => criterion.key === document.criterion)
       ? document.criterion
       : nominationCriteria[0].key
     byCriterion[key].push(toFileItem(document))
   }
   return byCriterion
-}
-
-function groupRequiredDocuments(draft) {
-  const byType = Object.fromEntries(Object.keys(requiredDocuments).map((type) => [type, []]))
-  for (const document of draft?.documents ?? []) {
-    if (isRequiredDocument(document)) byType[document.doc_type].push(toFileItem(document))
-  }
-  return byType
 }
 
 function CriterionLabel({ criterion, category }) {
@@ -194,13 +150,15 @@ function NominationFields({ draft, categories: activeList, cycles, employees, se
     ? [...activeList, draft.category]
     : activeList
   const [form] = Form.useForm()
+  const { me, can } = useAccess()
+  const isSecretariat = can('validation')
   const [filesByCriterion, setFilesByCriterion] = useState(() => groupSavedDocuments(draft))
-  const [filesByType, setFilesByType] = useState(() => groupRequiredDocuments(draft))
   const [saved, setSaved] = useState(null)
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState(null)
   const [showDocumentErrors, setShowDocumentErrors] = useState(false)
   const [messageApi, messageHolder] = message.useMessage()
+  const [modalApi, modalHolder] = Modal.useModal()
   // Set by any edit to the fields or attachments, cleared once saved.
   const [dirty, setDirty] = useState(false)
   const { contextHolder: leaveGuardHolder, allowNavigation } = useUnsavedChangesGuard(dirty && !saved)
@@ -253,9 +211,7 @@ function NominationFields({ draft, categories: activeList, cycles, employees, se
   const categoryId = Form.useWatch('category_id', form)
   const employeeId = Form.useWatch('employee_id', form)
   const sectionId = Form.useWatch('section_id', form)
-  const nominatorType = Form.useWatch('nominator_type', form)
-  const nominatorName = Form.useWatch('nominator_name', form)
-  const nominatorEmployeeId = Form.useWatch('nominator_employee_id', form)
+  const onBehalf = Form.useWatch('on_behalf', form)
   const responses = Form.useWatch('form_responses', form)
 
   const today = todayString()
@@ -266,11 +222,12 @@ function NominationFields({ draft, categories: activeList, cycles, employees, se
   const section = sections.find((item) => item.id === sectionId)
   const isSectionAward = category?.nominee_type === 'section'
   const activeCategories = categories.filter((item) => item.is_active || item.id === draft?.category_id)
-  const nomineeOptions = employees.filter((item) => canReceiveAward(item, category)).map(employeeOption)
+  // Nominators cannot nominate themselves.
+  const nomineeOptions = employees
+    .filter((item) => canReceiveAward(item, category) && (onBehalf || item.id !== me?.id))
+    .map(employeeOption)
   const windowOpen = cycle && today >= cycle.nomination_start && today <= cycle.nomination_end
   const hasNominee = category && (isSectionAward ? sectionId : employeeId)
-  const requiredTypes = isSectionAward ? sectionDocumentTypes : individualDocumentTypes
-  const missingRequired = findMissingRequired(filesByType, isSectionAward)
 
   const loadEligibility = useCallback(() => {
     if (!hasNominee) return Promise.resolve(null)
@@ -283,36 +240,12 @@ function NominationFields({ draft, categories: activeList, cycles, employees, se
   }, [hasNominee, categoryId, employeeId, sectionId, isSectionAward, draft?.id])
   const { data: eligibilityData, error: eligibilityError, loading: eligibilityLoading } = useApi(loadEligibility)
 
-  // "Supervisor" nominators are limited to the nominee's immediate supervisor(s) in EMIS.
-  const isSupervisorNominator = nominatorType === 'supervisor'
-  const loadSupervisors = useCallback(() => {
-    if (!isSupervisorNominator || !hasNominee) return Promise.resolve(null)
-    return listSupervisors(isSectionAward ? { sectionId } : { employeeId })
-  }, [isSupervisorNominator, hasNominee, isSectionAward, sectionId, employeeId])
-  const { data: supervisors, loading: supervisorsLoading } = useApi(loadSupervisors)
-  // EMIS may not have a head on record yet; then any employee can be chosen.
-  const hasSupervisorRecord = Boolean(supervisors?.length)
-
-  // Fill in the supervisor when there is exactly one, and clear a choice that is no longer one of
-  // the nominee's supervisors (e.g. after changing the nominee).
-  useEffect(() => {
-    if (!isSupervisorNominator || !supervisors || supervisors.length === 0) return
-    const current = form.getFieldValue('nominator_employee_id')
-    if (supervisors.some((supervisor) => supervisor.id === current)) return
-    form.setFieldsValue({ nominator_employee_id: supervisors.length === 1 ? supervisors[0].id : undefined })
-  }, [isSupervisorNominator, supervisors, form])
-
-  const nominatorOptions =
-    isSupervisorNominator && hasSupervisorRecord ? supervisors.map(employeeOption) : employees.map(employeeOption)
   const eligibility = eligibilityLoading || eligibilityError ? null : eligibilityData
 
   const handleValuesChange = (changed) => {
     setDirty(true)
     if ('category_id' in changed) {
       form.setFieldsValue({ employee_id: undefined, section_id: undefined })
-    }
-    if ('nominator_type' in changed) {
-      form.setFieldsValue({ nominator_employee_id: undefined, nominator_name: undefined })
     }
   }
 
@@ -321,26 +254,16 @@ function NominationFields({ draft, categories: activeList, cycles, employees, se
     setFilesByCriterion((previous) => ({ ...previous, [key]: fileList }))
   }
 
-  const setRequiredFiles = (type) => ({ fileList }) => {
-    setDirty(true)
-    setFilesByType((previous) => ({ ...previous, [type]: fileList }))
-  }
-
   const saveDocuments = async (nominationId) => {
-    const allFiles = [
-      ...nominationCriteria.flatMap((criterion) =>
-        (filesByCriterion[criterion.key] ?? []).map((file) => ({ file, options: { criterion: criterion.key } })),
-      ),
-      // Only the slots shown for this nominee; files left in a hidden slot (after switching
-      // between an individual and a section award) are removed.
-      ...requiredTypes.flatMap((type) => (filesByType[type] ?? []).map((file) => ({ file, options: { docType: type } }))),
-    ]
+    const allFiles = nominationCriteria.flatMap((criterion) =>
+      (filesByCriterion[criterion.key] ?? []).map((file) => ({ file, criterion: criterion.key })),
+    )
     const keptIds = allFiles.map(({ file }) => file.documentId).filter(Boolean)
     const removed = (draft?.documents ?? []).filter((document) => !keptIds.includes(document.id))
 
     for (const document of removed) await deleteDocument(nominationId, document.id)
-    for (const { file, options } of allFiles) {
-      if (file.originFileObj) await uploadDocument(nominationId, file.originFileObj, options)
+    for (const { file, criterion } of allFiles) {
+      if (file.originFileObj) await uploadDocument(nominationId, file.originFileObj, criterion)
     }
   }
 
@@ -351,9 +274,10 @@ function NominationFields({ draft, categories: activeList, cycles, employees, se
       category_id: values.category_id,
       employee_id: values.employee_id,
       section_id: values.section_id,
-      nominator_type: values.nominator_type,
-      nominator_employee_id: values.nominator_employee_id,
-      nominator_name: values.nominator_name,
+      // The signed-in user is the nominator. Only the Secretariat can encode a nomination on behalf
+      // of a private person or organization.
+      nominator_type: isSecretariat && values.on_behalf ? 'external' : undefined,
+      nominator_name: isSecretariat && values.on_behalf ? values.nominator_name : undefined,
       // Only justification is collected now; evidence text is no longer part of the form.
       form_responses: Object.fromEntries(
         nominationCriteria.map((criterion) => [
@@ -413,9 +337,6 @@ function NominationFields({ draft, categories: activeList, cycles, employees, se
     if (missing.length > 0) {
       messageApi.error(`Attach at least one supporting document to: ${missing.map((criterion) => criterion.label).join(', ')}.`)
     }
-    if (missingRequired.length > 0) {
-      messageApi.error(`Attach the required documents: ${missingRequired.join(', ')}.`)
-    }
 
     // Checks the fields even when documents are missing, so every problem shows at once.
     try {
@@ -429,17 +350,20 @@ function NominationFields({ draft, categories: activeList, cycles, employees, se
       document.getElementById(`documents-${missing[0].key}`)?.scrollIntoView({ block: 'center' })
       return
     }
-    if (missingRequired.length > 0) {
-      document.getElementById('section-documents')?.scrollIntoView({ block: 'center' })
-      return
-    }
-    save('submitted')
+
+    // Last check before it goes to the Secretariat: a submitted nomination can no longer be edited.
+    const confirmed = await modalApi.confirm({
+      title: 'Submit this nomination to the Secretariat?',
+      content: 'Once submitted, you can no longer edit it.',
+      okText: 'Yes, submit',
+      cancelText: 'No',
+    })
+    if (confirmed) save('submitted')
   }
 
   const startAnother = () => {
     form.resetFields()
     setFilesByCriterion(groupSavedDocuments(null))
-    setFilesByType(groupRequiredDocuments(null))
     setShowDocumentErrors(false)
     setDirty(false)
     setSaved(null)
@@ -492,40 +416,8 @@ function NominationFields({ draft, categories: activeList, cycles, employees, se
     noGrantLevel && "The nominee's salary grade does not match a grant level of this award.",
   ].filter(Boolean)
 
-  // Completion checklist for the summary rail. It mirrors what Submit checks.
-  const justified = nominationCriteria.filter((criterion) => responses?.[criterion.key]?.justification?.trim()).length
-  const documented = nominationCriteria.filter((criterion) => (filesByCriterion[criterion.key] ?? []).length > 0).length
-  const nominatorSet = nominatorType && (nominatorType === 'external' ? nominatorName?.trim() : nominatorEmployeeId)
-  const totalCriteria = nominationCriteria.length
-  // Which documents are required depends on the award, so this waits until one is chosen.
-  const requiredDone = Boolean(category) && missingRequired.length === 0
-  const checklist = [
-    { key: 'nominee', label: 'Award and nominee selected', done: Boolean(hasNominee), target: 'section-nominee' },
-    {
-      key: 'eligible',
-      label: eligibility && !eligibility.is_eligible ? 'Not eligible' : 'Nominee is eligible',
-      done: Boolean(eligibility?.is_eligible) && !noGrantLevel,
-      failed: Boolean(eligibility && (!eligibility.is_eligible || noGrantLevel)),
-      target: 'section-eligibility',
-    },
-    { key: 'justifications', label: `${justified} of ${totalCriteria} justifications`, done: justified === totalCriteria, target: 'section-criteria' },
-    { key: 'documents', label: `${documented} of ${totalCriteria} criteria documented`, done: documented === totalCriteria, target: 'section-criteria' },
-    { key: 'required', label: 'Required documents attached', done: requiredDone, target: 'section-documents' },
-    { key: 'nominator', label: 'Nominator set', done: Boolean(nominatorSet), target: 'section-nominator' },
-  ]
-  const doneCount = checklist.filter((item) => item.done).length
-  const steps = [
-    { title: 'Award & nominee', target: 'section-nominee', done: Boolean(hasNominee) },
-    { title: 'Eligibility', target: 'section-eligibility', done: Boolean(eligibility?.is_eligible) && !noGrantLevel },
-    { title: 'Criteria', target: 'section-criteria', done: justified === totalCriteria && documented === totalCriteria },
-    { title: 'Documents', target: 'section-documents', done: requiredDone },
-    { title: 'Nominator', target: 'section-nominator', done: Boolean(nominatorSet) },
-  ]
-  const currentStep = Math.max(0, steps.findIndex((step) => !step.done))
-  const scrollTo = (id) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-
   const actions = (
-    <Flex gap={8} wrap="wrap" className="nf-actions">
+    <Flex gap={8} wrap="wrap" justify="flex-end" className="nf-actions">
       {draft?.id && (
         <Popconfirm
           title="Delete this draft?"
@@ -551,20 +443,12 @@ function NominationFields({ draft, categories: activeList, cycles, employees, se
   return (
     <>
       {messageHolder}
+      {modalHolder}
       {leaveGuardHolder}
-      <PageHeader title={title} subtitle="Complete each section, attach documents per criterion and the required documents, then submit to the Secretariat." />
+      <PageHeader title={title} subtitle="Complete each section and attach documents per criterion, then submit to the Secretariat." />
 
-      <Form form={form} layout="vertical" requiredMark initialValues={draft ?? undefined} onValuesChange={handleValuesChange}>
-        <div className="nf-layout">
-          <div className="nf-main">
-            <Steps
-              size="small"
-              className="nf-steps"
-              current={currentStep}
-              onChange={(index) => scrollTo(steps[index].target)}
-              items={steps.map((step) => ({ title: step.title, status: step.done ? 'finish' : undefined }))}
-            />
-
+      <Form form={form} layout="vertical" requiredMark initialValues={draft ? { ...draft, on_behalf: draft.nominator_type === 'external' } : undefined} onValuesChange={handleValuesChange}>
+        <div className="nf-main">
             {!windowOpen && (
               <Alert
                 type="info"
@@ -619,6 +503,25 @@ function NominationFields({ draft, categories: activeList, cycles, employees, se
               </Row>
 
               {category && <Typography.Paragraph type="secondary">{category.description}</Typography.Paragraph>}
+
+              {isSecretariat && (
+                <Form.Item name="on_behalf" valuePropName="checked" style={{ marginBottom: onBehalf ? 12 : 16 }}>
+                  <Checkbox>On behalf of a private person or organization (paper nomination)</Checkbox>
+                </Form.Item>
+              )}
+              {isSecretariat && onBehalf ? (
+                <Form.Item
+                  name="nominator_name"
+                  label="Name of the private person or organization"
+                  rules={[{ required: true, whitespace: true, message: 'Enter the name of the nominator.' }]}
+                >
+                  <Input />
+                </Form.Item>
+              ) : (
+                <Typography.Paragraph type="secondary">
+                  Nominator: <strong>{me?.name}</strong> (you)
+                </Typography.Paragraph>
+              )}
 
               {hasNominee && (
                 <div className="nf-profile">
@@ -717,167 +620,23 @@ function NominationFields({ draft, categories: activeList, cycles, employees, se
               </Flex>
             </FormSection>
 
-            <FormSection
-              id="section-documents"
-              number={4}
-              title="Required documents"
-              help={
-                isSectionAward
-                  ? 'The nomination form, and a DPCR or an OPCR. The Secretariat checks these before validating.'
-                  : 'The nomination form and the IPCR. The Secretariat checks these before validating.'
-              }
-            >
-              <Row gutter={16}>
-                {requiredTypes.map((type) => {
-                  const files = filesByType[type] ?? []
-                  const isPerformanceRating = type === 'dpcr' || type === 'opcr'
-                  const missing = isPerformanceRating ? missingRequired.includes('DPCR or OPCR') : files.length === 0
-                  return (
-                    <Col key={type} xs={24} md={isSectionAward ? 8 : 12}>
-                      <Form.Item
-                        className="nomination-docs-item"
-                        label={requiredDocuments[type].label}
-                        required={!isPerformanceRating}
-                        {...(showDocumentErrors && missing
-                          ? { validateStatus: 'error', help: requiredDocuments[type].error }
-                          : {})}
-                        extra={requiredDocuments[type].help}
-                      >
-                        <Upload.Dragger
-                          multiple
-                          fileList={files}
-                          accept={ACCEPT_ATTR}
-                          beforeUpload={beforeUpload}
-                          onChange={setRequiredFiles(type)}
-                          itemRender={renderFileItem}
-                        >
-                          <div className="nomination-docs-dropzone">
-                            <InboxOutlined />
-                            <span className="nomination-docs-text">Click or drag files here to attach</span>
-                          </div>
-                        </Upload.Dragger>
-                      </Form.Item>
-                    </Col>
-                  )
-                })}
-              </Row>
-              <Typography.Text type="secondary">PDF, Word, JPG or PNG, up to {MAX_FILE_MB} MB each.</Typography.Text>
-            </FormSection>
-
-            <FormSection id="section-nominator" number={5} title="Nominator" help="Who is making this nomination.">
-              <Form.Item name="nominator_type" label="Nominated by" rules={[{ required: true, message: 'Select who is nominating.' }]}>
-                <Radio.Group options={nominatorTypeOptions} optionType="button" buttonStyle="solid" />
-              </Form.Item>
-
-              {nominatorType === 'external' && (
-                <Form.Item
-                  name="nominator_name"
-                  label="Printed name"
-                  rules={[{ required: true, whitespace: true, message: 'Enter the name of the nominator.' }]}
-                >
-                  <Input />
-                </Form.Item>
-              )}
-
-              {nominatorType && nominatorType !== 'external' && (
-                <Form.Item
-                  name="nominator_employee_id"
-                  label="Printed name"
-                  dependencies={['employee_id']}
-                  rules={[
-                    { required: true, message: 'Select the nominator.' },
-                    {
-                      validator: (_, value) =>
-                        value && value === form.getFieldValue('employee_id')
-                          ? Promise.reject(new Error('Nominees cannot nominate themselves.'))
-                          : Promise.resolve(),
-                    },
-                  ]}
-                >
-                  <Select
-                    showSearch={searchByLabel}
-                    loading={isSupervisorNominator && supervisorsLoading}
-                    disabled={isSupervisorNominator && !hasNominee}
-                    placeholder={
-                      isSupervisorNominator && !hasNominee ? 'Select the nominee first' : 'Search by name or employee number'
-                    }
-                    options={nominatorOptions}
-                  />
-                </Form.Item>
-              )}
-
-              {isSupervisorNominator && hasNominee && supervisors && (
-                <Typography.Text type="secondary" className="nf-hint">
-                  {hasSupervisorRecord
-                    ? `Only the nominee's immediate supervisor${supervisors.length > 1 ? 's' : ''} in EMIS can be chosen.`
-                    : 'EMIS has no immediate supervisor on record for this nominee, so any employee can be chosen.'}
-                </Typography.Text>
-              )}
-            </FormSection>
+          <div className="nf-footer">
+            {saveError && <Alert type="error" title={saveError} />}
+            {submitBlockers.length > 0 && (
+              <Alert
+                type="info"
+                title="Submit is not available yet"
+                description={
+                  <Flex vertical gap={4}>
+                    {submitBlockers.map((blocker) => (
+                      <span key={blocker}>{blocker}</span>
+                    ))}
+                  </Flex>
+                }
+              />
+            )}
+            {actions}
           </div>
-
-          {/* Summary rail: sticky beside the form on wide screens, below it on smaller ones. */}
-          <aside className="nf-rail" aria-label="Nomination summary">
-            <div className="nf-summary">
-              <div className="nf-summary-head">
-                <span>Nomination summary</span>
-                <span className="nf-summary-count">
-                  {doneCount}/{checklist.length}
-                </span>
-              </div>
-              <Progress percent={Math.round((doneCount / checklist.length) * 100)} showInfo={false} size="small" />
-
-              <dl className="nf-summary-facts">
-                <dt>Award</dt>
-                <dd>{category?.name ?? 'Not selected'}</dd>
-                <dt>Nominee</dt>
-                <dd>
-                  {isSectionAward ? (section?.name ?? 'Not selected') : employee ? `${employee.first_name} ${employee.last_name}` : 'Not selected'}
-                </dd>
-                {eligibility?.tier && (
-                  <>
-                    <dt>Max grant</dt>
-                    <dd>{formatTier(eligibility.tier)}</dd>
-                  </>
-                )}
-              </dl>
-
-              <ul className="nf-checklist">
-                {checklist.map((item) => (
-                  <li key={item.key} className={item.done ? 'is-done' : item.failed ? 'is-failed' : undefined}>
-                    <button type="button" onClick={() => scrollTo(item.target)}>
-                      {item.done ? <CheckCircleFilled /> : item.failed ? <CloseCircleFilled /> : <ClockCircleOutlined />}
-                      <span>{item.label}</span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-
-              {saveError && <Alert type="error" title={saveError} />}
-              {submitBlockers.length > 0 && (
-                <Alert
-                  type="info"
-                  title="Submit is not available yet"
-                  description={
-                    <Flex vertical gap={4}>
-                      {submitBlockers.map((blocker) => (
-                        <span key={blocker}>{blocker}</span>
-                      ))}
-                    </Flex>
-                  }
-                />
-              )}
-              {actions}
-            </div>
-          </aside>
-        </div>
-
-        {/* Phones: the actions stay reachable at the bottom of the screen. */}
-        <div className="nf-mobile-bar">
-          <span>
-            {doneCount}/{checklist.length} complete
-          </span>
-          {actions}
         </div>
       </Form>
     </>

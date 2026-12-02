@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { Alert, Avatar, Button, Empty, Grid, Input, message, Popconfirm, Segmented, Select, Skeleton, Tag, Tooltip } from 'antd'
-import { DeleteOutlined, EditOutlined, EyeOutlined, PlusOutlined, SearchOutlined, TeamOutlined, TrophyOutlined, UserOutlined } from '@ant-design/icons'
+import { Alert, Avatar, Button, Empty, Grid, Input, message, Popconfirm, Segmented, Select, Table, Tag, Tooltip } from 'antd'
+import { DeleteOutlined, EditOutlined, EyeOutlined, PlusOutlined, SearchOutlined, TeamOutlined, UserOutlined } from '@ant-design/icons'
 import { Link, useLocation } from 'react-router-dom'
 import NominationDetails from '../components/NominationDetails'
 import PageHeader from '../components/PageHeader'
@@ -32,95 +32,168 @@ const initials = (name) =>
     .join('')
     .toUpperCase()
 
-// Same card as Award Categories: chip, number badge and status on top, the award as the title,
-// the nominee below it, tags, a divided bottom section and the actions in the footer.
-function NominationCard({ nomination, canContinue, onView, onDelete }) {
-  const status = getStatus(nomination.status) ?? { label: nomination.status, color: 'default' }
-  const isDraft = nomination.status === 'draft'
-  const isSection = Boolean(nomination.section_id)
-  const documented = nomination.documented_criteria ?? 0
+function StatusTag({ value }) {
+  const status = getStatus(value) ?? { label: value, color: 'default' }
+  return (
+    <Tag color={status.color} className="nomination-card-status">
+      {status.label}
+    </Tag>
+  )
+}
+
+// One row per nomination, laid out like the EMIS Service Request table: the award with the
+// nominee under it, type, date, who nominated, status, and the actions on the right.
+function NominationsTable({ rows, loading, canContinue, onView, onDelete, screens }) {
   const total = nominationCriteria.length
 
-  return (
-    <article className="award-card">
-      <div className="award-card-top">
-        <span className="award-card-chip" aria-hidden>
-          <TrophyOutlined />
-        </span>
-        <span className="award-card-code">No. {nomination.id}</span>
-        <span className="award-card-switch">
-          <Tag color={status.color} className="nomination-card-status">
-            {status.label}
-          </Tag>
-        </span>
-      </div>
-
-      <h3 className="award-card-title">{nomination.award_name}</h3>
-      <div className="nomination-card-nominee">
-        <Avatar size={22} icon={isSection ? <TeamOutlined /> : undefined} className="nomination-card-avatar">
-          {isSection ? null : initials(nomination.nominee_name)}
-        </Avatar>
-        <span className="nomination-card-nominee-name">{nomination.nominee_name ?? 'No nominee yet'}</span>
-      </div>
-
-      <div className="award-card-tags">
-        <Tag icon={isSection ? <TeamOutlined /> : <UserOutlined />}>{isSection ? 'Section/Committee' : 'Individual'}</Tag>
-        {nomination.cycle_name && <Tag color="blue">{nomination.cycle_name}</Tag>}
-      </div>
-
-      <div className="award-card-grant">
-        {isDraft ? (
-          <>
-            <div className="award-card-label">Criteria documented</div>
-            <Tooltip title="Each criterion needs at least one supporting document before submitting.">
-              <div className="nomination-card-progress">
-                <div className="nomination-card-progress-track">
-                  <div style={{ width: `${(documented / total) * 100}%` }} />
-                </div>
-                <span>
-                  {documented} of {total}
-                </span>
+  const columns = [
+    {
+      title: 'No.',
+      dataIndex: 'id',
+      width: 70,
+      responsive: ['sm'],
+      render: (id) => <span className="nominations-no">{id}</span>,
+    },
+    {
+      title: 'Award and nominee',
+      key: 'award',
+      render: (_, nomination) => {
+        const isSection = Boolean(nomination.section_id)
+        return (
+          <div className="nominations-award">
+            <Avatar size={32} icon={isSection ? <TeamOutlined /> : undefined} className="nomination-card-avatar">
+              {isSection ? null : initials(nomination.nominee_name)}
+            </Avatar>
+            <div style={{ minWidth: 0 }}>
+              <div className="nominations-award-name">{nomination.award_name}</div>
+              <div className="nominations-award-sub">
+                {nomination.nominee_name ?? 'No nominee yet'}
+                {nomination.cycle_name && <> · {nomination.cycle_name}</>}
               </div>
-            </Tooltip>
-            <div className="nomination-card-meta">Saved {formatShortDate(nomination.updated_at)}</div>
-          </>
-        ) : (
-          <>
-            <div className="award-card-label">Submitted</div>
-            <div className="nomination-card-date">{formatShortDate(nomination.submitted_at)}</div>
-            {nomination.nominator_display_name && (
-              <div className="nomination-card-meta">Nominated by {nomination.nominator_display_name}</div>
-            )}
-          </>
-        )}
-      </div>
-
-      <div className="award-card-footer">
-        <Button type="link" size="small" icon={<EyeOutlined />} onClick={() => onView(nomination.id)} style={{ paddingInline: 0 }}>
-          View details
-        </Button>
-        {isDraft && canContinue && (
-          <span className="nomination-card-actions">
-            <Popconfirm
-              title="Delete this draft?"
-              description="The draft and its attached files are removed for good."
-              okText="Delete"
-              okButtonProps={{ danger: true }}
-              onConfirm={() => onDelete(nomination)}
-            >
-              <Button size="small" danger icon={<DeleteOutlined />} aria-label={`Delete draft No. ${nomination.id}`}>
-                Delete
-              </Button>
-            </Popconfirm>
-            <Link to={`/nominations/${nomination.id}/edit`}>
-              <Button size="small" type="primary" icon={<EditOutlined />}>
-                Continue
-              </Button>
-            </Link>
+              {/* Phones hide the Status column, so the status shows here instead. */}
+              {screens.sm === false && <StatusTag value={nomination.status} />}
+            </div>
+          </div>
+        )
+      },
+    },
+    {
+      title: 'Type',
+      key: 'type',
+      width: 130,
+      responsive: ['lg'],
+      render: (_, nomination) =>
+        nomination.section_id ? (
+          <span className="nominations-muted">
+            <TeamOutlined /> Section
           </span>
-        )}
-      </div>
-    </article>
+        ) : (
+          <span className="nominations-muted">
+            <UserOutlined /> Individual
+          </span>
+        ),
+    },
+    {
+      title: 'Date',
+      key: 'date',
+      width: 170,
+      responsive: ['md'],
+      render: (_, nomination) => {
+        if (nomination.status !== 'draft') {
+          return (
+            <>
+              <div className="nomination-card-date">{formatShortDate(nomination.submitted_at)}</div>
+              <div className="nominations-small">Submitted</div>
+            </>
+          )
+        }
+        const documented = nomination.documented_criteria ?? 0
+        return (
+          <Tooltip title="Each criterion needs at least one supporting document before submitting.">
+            <div className="nomination-card-progress">
+              <div className="nomination-card-progress-track">
+                <div style={{ width: `${(documented / total) * 100}%` }} />
+              </div>
+              <span>
+                {documented}/{total}
+              </span>
+            </div>
+            <div className="nominations-small">Saved {formatShortDate(nomination.updated_at)}</div>
+          </Tooltip>
+        )
+      },
+    },
+    {
+      title: 'Nominated by',
+      dataIndex: 'nominator_display_name',
+      responsive: ['xl'],
+      render: (name) => <span className="nominations-muted">{name ?? '—'}</span>,
+    },
+    {
+      title: 'Status',
+      dataIndex: 'status',
+      width: 160,
+      responsive: ['sm'],
+      render: (value) => <StatusTag value={value} />,
+    },
+    {
+      title: 'Action',
+      key: 'action',
+      align: 'right',
+      width: screens.sm === false ? 90 : 230,
+      render: (_, nomination) => (
+        <span className="nomination-card-actions">
+          <Button size="small" icon={<EyeOutlined />} onClick={() => onView(nomination.id)} aria-label={`View No. ${nomination.id}`}>
+            {screens.sm === false ? null : 'View'}
+          </Button>
+          {nomination.status === 'draft' && canContinue && (
+            <>
+              <Link to={`/nominations/${nomination.id}/edit`}>
+                <Button size="small" type="primary" icon={<EditOutlined />} aria-label={`Continue No. ${nomination.id}`}>
+                  {screens.sm === false ? null : 'Continue'}
+                </Button>
+              </Link>
+              <Popconfirm
+                title="Delete this draft?"
+                description="The draft and its attached files are removed for good."
+                okText="Delete"
+                okButtonProps={{ danger: true }}
+                onConfirm={() => onDelete(nomination)}
+              >
+                <Button size="small" danger icon={<DeleteOutlined />} aria-label={`Delete draft No. ${nomination.id}`} />
+              </Popconfirm>
+            </>
+          )}
+        </span>
+      ),
+    },
+  ]
+
+  return (
+    <Table
+      className="nominations-table"
+      rowKey="id"
+      columns={columns}
+      dataSource={rows}
+      loading={loading}
+      size="middle"
+      // Wide screens fit every column and phones show only two, so text wraps; tablets scroll
+      // sideways instead of squeezing the columns.
+      scroll={screens.xl || screens.sm === false ? undefined : { x: 'max-content' }}
+      pagination={{
+        pageSize: 10,
+        hideOnSinglePage: false,
+        showSizeChanger: false,
+        showTotal: (count, [from, to]) => (
+          <span className="nominations-small">
+            <strong>
+              {from}–{to}
+            </strong>{' '}
+            of <strong>{count}</strong>
+          </span>
+        ),
+      }}
+    />
   )
 }
 
@@ -251,21 +324,13 @@ export default function Nominations() {
         </span>
       </div>
 
-      {!nominations && loading ? (
-        <div className="award-grid">
-          {[0, 1, 2].map((key) => (
-            <div key={key} className="award-card">
-              <Skeleton active />
-            </div>
-          ))}
-        </div>
-      ) : rows.length === 0 ? (
+      {nominations && rows.length === 0 ? (
         <div className="nominations-empty">
           <Empty
             image={Empty.PRESENTED_IMAGE_SIMPLE}
-            description={(nominations ?? []).length === 0 ? "You haven't entered any nominations yet." : 'No nominations match these filters.'}
+            description={nominations.length === 0 ? "You haven't entered any nominations yet." : 'No nominations match these filters.'}
           >
-            {(nominations ?? []).length === 0 && canCreate && (
+            {nominations.length === 0 && canCreate && (
               <Link to="/nominations/new">
                 <Button type="primary" icon={<UserOutlined />}>
                   Start your first nomination
@@ -275,11 +340,14 @@ export default function Nominations() {
           </Empty>
         </div>
       ) : (
-        <div className="award-grid">
-          {rows.map((nomination) => (
-            <NominationCard key={nomination.id} nomination={nomination} canContinue={canCreate} onView={setSelectedId} onDelete={removeDraft} />
-          ))}
-        </div>
+        <NominationsTable
+          rows={rows}
+          loading={!nominations && loading}
+          canContinue={canCreate}
+          onView={setSelectedId}
+          onDelete={removeDraft}
+          screens={screens}
+        />
       )}
 
       <NominationDetails nominationId={selectedId} onClose={() => setSelectedId(null)} />

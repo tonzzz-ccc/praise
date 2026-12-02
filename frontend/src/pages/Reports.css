@@ -83,7 +83,9 @@
   body,
   #root,
   .ant-layout,
-  .ant-layout-content {
+  .ant-layout-content,
+  .praise-page,
+  .praise-page-body {
     height: auto !important;
     overflow: visible !important;
     margin: 0 !important;

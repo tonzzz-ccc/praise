@@ -8,13 +8,14 @@ const access = require('../services/access')
 const auth = require('../services/auth')
 const awarding = require('../services/awarding')
 const committee = require('../services/committee')
-const { listActiveEmployees, listAllEmployees, listImmediateSupervisors, listSections } = require('../services/emis')
+const { listActiveEmployees, listAllEmployees, listSections } = require('../services/emis')
 const nominations = require('../services/nominations')
 const notifications = require('../services/notifications')
 const realtime = require('../services/realtime')
 const records = require('../services/records')
 const screening = require('../services/screening')
 const systemSettings = require('../services/systemSettings')
+const profilePhotos = require('../services/profilePhotos')
 
 const router = express.Router()
 
@@ -91,6 +92,15 @@ router.get('/auth/me', (req, res) => {
   res.json(req.user)
 })
 
+// The signed-in user's own profile picture, read from EMIS. Like /auth/me it needs only a sign-in:
+// it returns nobody's picture but your own. An <img> cannot send headers, so the token may come
+// as ?token=; the URL also carries ?v=<photo_version>, so a cached copy is never stale.
+router.get('/me/photo', async (req, res) => {
+  const { file, type } = await profilePhotos.getPhoto(req.user.id)
+  res.set({ 'Content-Type': type, 'Cache-Control': 'private, max-age=31536000, immutable', 'X-Content-Type-Options': 'nosniff' })
+  res.sendFile(file)
+})
+
 router.get('/employees', requirePermission('nominations.create', 'access_management', 'committee.manage'), async (req, res) => {
   if (req.query.include_inactive !== '1') return res.json(await listActiveEmployees())
   return requirePermission('access_management')(req, res, async () => res.json(await listAllEmployees()))
@@ -98,11 +108,6 @@ router.get('/employees', requirePermission('nominations.create', 'access_managem
 
 router.get('/sections', requirePermission('nominations.create'), async (req, res) => {
   res.json(await listSections())
-})
-
-// The nominee's immediate supervisor(s), offered as nominators when "Supervisor" is chosen.
-router.get('/supervisors', requirePermission('nominations.create'), async (req, res) => {
-  res.json(await listImmediateSupervisors({ employeeId: req.query.employee_id, sectionId: req.query.section_id }))
 })
 
 const canManageInactive = (user) => access.hasPermission(user, 'award_categories.manage_inactive')
@@ -284,7 +289,7 @@ router.delete('/nominations/:id', requirePermission('nominations.create'), async
 
 router.post('/nominations/:id/documents', requirePermission('nominations.create'), upload.single('file'), async (req, res) => {
   if (!req.file) throw new nominations.HttpError(400, 'Choose a file to attach.')
-  res.status(201).json(await nominations.addDocument(req.params.id, req.file, { criterion: req.query.criterion, docType: req.query.doc_type }, req.user))
+  res.status(201).json(await nominations.addDocument(req.params.id, req.file, req.query.criterion, req.user))
 })
 
 router.delete('/nominations/:id/documents/:documentId', requirePermission('nominations.create'), async (req, res) => {

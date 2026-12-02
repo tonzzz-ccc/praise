@@ -104,11 +104,6 @@ export const getMe = () => request('/auth/me')
 export const listEmployees = () => request('/employees')
 export const listAllEmployees = () => request('/employees?include_inactive=1')
 export const listSections = () => request('/sections')
-// The nominee's immediate supervisor(s) on record in EMIS.
-export function listSupervisors({ employeeId, sectionId }) {
-  const query = new URLSearchParams(employeeId ? { employee_id: employeeId } : { section_id: sectionId })
-  return request(`/supervisors?${query}`)
-}
 export const getNomineesPerCategory = () => request('/dashboard/nominees-per-category')
 export const listCycles = () => request('/cycles')
 export const createCycle = (data) => sendJson('POST', '/cycles', data)
@@ -134,15 +129,10 @@ export function checkEligibility(params) {
   return request(`/eligibility?${query}`)
 }
 
-// Pass { criterion } for a supporting document, or { docType } for a required one (nomination form,
-// IPCR, DPCR, OPCR).
-export function uploadDocument(nominationId, file, { criterion, docType } = {}) {
+export function uploadDocument(nominationId, file, criterion) {
   const body = new FormData()
   body.append('file', file)
-  const params = new URLSearchParams()
-  if (criterion) params.set('criterion', criterion)
-  if (docType) params.set('doc_type', docType)
-  const query = params.size > 0 ? `?${params}` : ''
+  const query = criterion ? `?criterion=${encodeURIComponent(criterion)}` : ''
   return request(`/nominations/${nominationId}/documents${query}`, { method: 'POST', body })
 }
 
@@ -179,6 +169,11 @@ export const saveCohChoice = (data) => sendJson('POST', '/coh/choices', data)
 // Plain links cannot send headers, so the tab's token goes in the query string.
 export const documentUrl = (documentId) =>
   `${API_BASE}/api/documents/${documentId}/file?token=${encodeURIComponent(getToken() ?? '')}`
+
+// The signed-in user's EMIS profile picture. The version (me.photo_version) changes when the
+// picture is changed in EMIS, so the browser fetches the new one.
+export const profilePhotoUrl = (version) =>
+  `${API_BASE}/api/me/photo?v=${encodeURIComponent(version)}&token=${encodeURIComponent(getToken() ?? '')}`
 
 // Branding (Settings > System Settings), shared with EMIS. Reading it is public so the login
 // page can use it.

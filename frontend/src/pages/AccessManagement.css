@@ -4,8 +4,7 @@
   overflow: hidden;
   background: #fff;
   border: 1px solid rgba(0, 0, 0, 0.05);
-  border-radius: 16px;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05), 0 1px 3px rgba(0, 0, 0, 0.04);
+  border-radius: 8px;
 }
 
 .am-card-header {
@@ -34,7 +33,7 @@
   border-radius: 12px;
   color: #fff;
   font-size: 14px;
-  background: linear-gradient(135deg, #0958d9, #1677ff);
+  background: #065f46;
 }
 
 .am-title {
@@ -68,9 +67,9 @@
 }
 
 .am-outline-button-active.ant-btn {
-  border-color: #1677ff;
-  color: #0958d9;
-  background: rgba(22, 119, 255, 0.07);
+  border-color: #065f46;
+  color: #064e3b;
+  background: rgba(6, 95, 70, 0.07);
 }
 
 .am-success {
@@ -95,7 +94,7 @@
 
 .am-filter-bar {
   justify-content: flex-start;
-  background: #fafcff;
+  background: #f7fdfa;
 }
 
 .am-filter-label {
@@ -148,7 +147,7 @@
 }
 
 .am-table .ant-table-tbody > tr:hover > td {
-  background: #f5faff !important;
+  background: #f0fdf4 !important;
 }
 
 .am-row-number {
@@ -176,7 +175,7 @@
   color: #fff;
   font-size: 13px;
   font-weight: 700;
-  background: linear-gradient(135deg, #0958d9, #1677ff);
+  background: #065f46;
 }
 
 .am-username {
@@ -219,15 +218,15 @@
   padding: 6px 10px;
   border: 0;
   border-radius: 8px;
-  color: #0958d9;
+  color: #064e3b;
   font-size: 12px;
   font-weight: 600;
-  background: rgba(22, 119, 255, 0.09);
+  background: rgba(6, 95, 70, 0.09);
 }
 
 .am-edit-button.ant-btn:hover {
-  color: #1677ff !important;
-  background: rgba(22, 119, 255, 0.16) !important;
+  color: #065f46 !important;
+  background: rgba(6, 95, 70, 0.16) !important;
 }
 
 .am-footer {
@@ -280,9 +279,9 @@
 }
 
 .am-page-button:hover:not(:disabled) {
-  border-color: #1677ff;
-  color: #1677ff;
-  background: #e6f4ff;
+  border-color: #065f46;
+  color: #065f46;
+  background: #ecfdf5;
 }
 
 .am-page-button:disabled {
@@ -292,9 +291,9 @@
 
 .am-page-button-active,
 .am-page-button-active:hover:not(:disabled) {
-  border-color: #1677ff;
+  border-color: #065f46;
   color: #fff;
-  background: #1677ff;
+  background: #065f46;
 }
 
 .am-page-gap {
@@ -329,7 +328,7 @@
 
 .am-modal-accent {
   height: 4px;
-  background: linear-gradient(90deg, #0958d9, #91caff, #0958d9);
+  background: linear-gradient(90deg, #064e3b, #a7f3d0, #064e3b);
 }
 
 .am-modal-title {
@@ -382,7 +381,7 @@
 }
 
 .am-section-title .anticon {
-  color: #0958d9;
+  color: #064e3b;
   font-size: 13px;
 }
 
@@ -472,7 +471,7 @@
 }
 
 .am-module-on td {
-  background: #e6f4ff;
+  background: #ecfdf5;
 }
 
 .am-module-feature {
@@ -527,7 +526,7 @@
 .am-progress-fill {
   height: 100%;
   border-radius: 4px;
-  background: linear-gradient(90deg, #0958d9, #1677ff);
+  background: #065f46;
 }
 
 .am-primary-button.ant-btn {
@@ -538,13 +537,12 @@
   color: #fff;
   font-size: 13px;
   font-weight: 600;
-  background: linear-gradient(135deg, #0958d9, #1677ff);
-  box-shadow: 0 3px 12px rgba(22, 119, 255, 0.28);
+  background: #065f46;
 }
 
 .am-primary-button.ant-btn:hover:not(:disabled) {
   color: #fff !important;
-  background: linear-gradient(135deg, #1677ff, #4096ff) !important;
+  background: #059669 !important;
 }
 
 .am-primary-button.ant-btn:disabled {
@@ -672,7 +670,7 @@
 }
 
 .am-access-icon {
-  color: #1677ff;
+  color: #065f46;
 }
 
 .am-access-description,
@@ -696,7 +694,7 @@
   white-space: nowrap;
 }
 
-.am-source-role { color: #0958d9; background: #e6f4ff; }
+.am-source-role { color: #064e3b; background: #ecfdf5; }
 .am-source-admin { color: #531dab; background: #f9f0ff; }
 .am-source-added { color: #237804; background: #f6ffed; }
 .am-source-removed { color: #a8071a; background: #fff1f0; }

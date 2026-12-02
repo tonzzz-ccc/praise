@@ -4,6 +4,7 @@ const { db } = require('../config/db')
 const { getUserAccess } = require('./access')
 const { getEmployee, getLoginAccount } = require('./emis')
 const { HttpError } = require('./nominations')
+const { getPhotoVersion } = require('./profilePhotos')
 
 const HOUR_MS = 60 * 60 * 1000
 const SESSION_MS = 12 * HOUR_MS
@@ -136,6 +137,8 @@ async function getSessionUser(token) {
     id: employee.id,
     name: employee.name,
     position_title: employee.position_title,
+    // Changes when the employee sets a new profile picture in EMIS (null: no picture, show initials).
+    photo_version: await getPhotoVersion(employee.id),
     ...(await getUserAccess(employee)),
   }
 }

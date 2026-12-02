@@ -4,61 +4,295 @@ html, body, #root {
 }
 
 body {
-  font-family: 'DM Sans', sans-serif;
+  font-family: 'DM Sans Variable', 'DM Sans', 'Segoe UI', sans-serif;
+  -webkit-font-smoothing: antialiased;
+  background: #f5f5f7;
 }
 
-/* ---- Sidebar (Refined Navy) ---- */
-.praise-sider.ant-layout-sider,
-.praise-sider .ant-menu-dark {
-  background: transparent;
+/* The look follows EMIS: a floating green sidebar card, a floating white header card and one
+   white card per page, all on a light grey background. */
+.praise-shell.ant-layout,
+.praise-main.ant-layout {
+  background: #f5f5f7;
 }
 
+/* ---- Sidebar ---- */
 .praise-sider.ant-layout-sider {
-  background: linear-gradient(180deg, #0b1f3a 0%, #001529 100%);
-  border-right: 1px solid rgba(255, 255, 255, 0.05);
+  background: transparent;
+  padding: 14px 0 14px 12px;
 }
 
-/* Keep the sidebar fixed while its own menu scrolls if it is taller than the viewport. */
 .praise-sider .ant-layout-sider-children {
   display: flex;
   flex-direction: column;
 }
 
+.praise-sider-inner {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  overflow: hidden;
+  padding: 20px 14px 12px;
+  border-radius: 20px;
+  background: linear-gradient(175deg, #064e3b 0%, #065f46 35%, #047857 70%, #059669 100%);
+  box-shadow:
+    0 20px 60px rgba(4, 120, 87, 0.3),
+    0 4px 20px rgba(0, 0, 0, 0.15),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.praise-sider-inner::before,
+.praise-sider-inner::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.praise-sider-inner::before {
+  background:
+    radial-gradient(ellipse 140% 60% at 80% -10%, rgba(16, 185, 129, 0.18) 0%, transparent 60%),
+    radial-gradient(ellipse 80% 80% at -20% 100%, rgba(5, 150, 105, 0.14) 0%, transparent 60%);
+}
+
+/* The faint dot pattern. */
+.praise-sider-inner::after {
+  background-image: radial-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+
+.praise-sider-inner > * {
+  position: relative;
+  z-index: 1;
+}
+
+.praise-sider .ant-menu {
+  background: transparent;
+}
+
+.praise-sider .ant-menu-inline,
+.praise-sider .ant-menu-vertical {
+  border-inline-end: 0 !important;
+}
+
 .praise-sider-brand {
   flex-shrink: 0;
-  height: 72px;
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 0 20px;
+  gap: 11px;
+  padding: 2px 6px 18px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
   overflow: hidden;
 }
 
 .ant-layout-sider-collapsed .praise-sider-brand {
   justify-content: center;
-  padding: 0;
-}
-
-.praise-sider-brand-icon {
-  flex-shrink: 0;
-  width: 40px;
-  height: 40px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 10px;
-  background: #1677ff;
-  color: #fff;
-  font-size: 20px;
-  box-shadow: 0 6px 16px rgba(9, 88, 217, 0.35);
+  padding-inline: 0;
 }
 
 .praise-sider-brand-logo {
   flex-shrink: 0;
   width: 40px;
   height: 40px;
-  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.92);
+  color: #065f46;
+  font-size: 20px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18), 0 0 0 1px rgba(255, 255, 255, 0.15);
+  overflow: hidden;
+}
+
+.praise-sider-brand-logo img {
+  width: 28px;
+  height: 28px;
   object-fit: contain;
+}
+
+.praise-sider-brand-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.praise-sider-brand-name {
+  color: #fff;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0.02em;
+}
+
+.praise-sider-brand-tagline {
+  margin-top: 2px;
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 11px;
+  line-height: 1.35;
+}
+
+.praise-sider-menu {
+  flex: 1;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.praise-sider-menu::-webkit-scrollbar {
+  display: none;
+}
+
+/* Category labels, like EMIS's "NAVIGATION". */
+.praise-sider .ant-menu .ant-menu-item-group-title {
+  padding: 14px 10px 6px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.praise-sider .ant-menu .ant-menu-item,
+.praise-sider .ant-menu .ant-menu-submenu-title {
+  position: relative;
+  padding-inline: 8px !important;
+}
+
+.praise-sider .ant-menu .ant-menu-item-selected {
+  font-weight: 600;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
+/* The mint bar at the left of the current page. */
+.praise-sider .ant-menu > .ant-menu-item-group > .ant-menu-item-group-list > .ant-menu-item-selected::before,
+.praise-sider .ant-menu-submenu-selected > .ant-menu-submenu-title::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 3px;
+  height: 60%;
+  transform: translateY(-50%);
+  border-radius: 0 3px 3px 0;
+  background: #6ee7b7;
+}
+
+/* Each icon sits on its own small translucent tile. */
+.praise-sider .ant-menu .ant-menu-item .ant-menu-item-icon,
+.praise-sider .ant-menu .ant-menu-submenu-title .ant-menu-item-icon {
+  width: 30px;
+  min-width: 30px;
+  height: 30px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.08);
+  font-size: 15px;
+  transition: background-color 0.12s;
+}
+
+.praise-sider .ant-menu .ant-menu-item:hover .ant-menu-item-icon,
+.praise-sider .ant-menu .ant-menu-item-selected .ant-menu-item-icon,
+.praise-sider .ant-menu .ant-menu-submenu-title:hover .ant-menu-item-icon {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.praise-sider .ant-menu .ant-menu-submenu-arrow {
+  color: rgba(255, 255, 255, 0.5);
+}
+
+/* Sub-pages (System Settings): indented under a thin line, with a dot instead of an icon. */
+.praise-sider .ant-menu-sub.ant-menu-inline {
+  margin: 3px 0 3px 22px;
+  padding-left: 10px;
+  border-left: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.praise-sider .ant-menu-sub.ant-menu-inline > .ant-menu-item {
+  height: 38px;
+  line-height: 38px;
+  padding-inline: 10px !important;
+  font-size: 14px;
+  box-shadow: none;
+}
+
+.praise-sider .ant-menu-sub.ant-menu-inline > .ant-menu-item .ant-menu-title-content::before {
+  content: '';
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  margin-right: 10px;
+  vertical-align: middle;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.35);
+}
+
+.praise-sider .ant-menu-sub.ant-menu-inline > .ant-menu-item-selected .ant-menu-title-content::before {
+  background: #6ee7b7;
+  box-shadow: 0 0 6px rgba(110, 231, 183, 0.5);
+}
+
+/* Collapsed sidebar: icon tiles centred. */
+.praise-sider .ant-menu-inline-collapsed > .ant-menu-item,
+.praise-sider .ant-menu-inline-collapsed > .ant-menu-item-group > .ant-menu-item-group-list > .ant-menu-item,
+.praise-sider .ant-menu-inline-collapsed > .ant-menu-submenu > .ant-menu-submenu-title {
+  padding-inline: calc(50% - 15px) !important;
+}
+
+.praise-sider .ant-menu-inline-collapsed .ant-menu-item-group-title {
+  display: none;
+}
+
+.praise-sider-footer {
+  flex-shrink: 0;
+  padding-top: 10px;
+  margin-top: 6px;
+  border-top: 1px solid rgba(255, 255, 255, 0.09);
+}
+
+.praise-sider-collapse {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px;
+  border: 0;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.05);
+  color: rgba(255, 255, 255, 0.65);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.praise-sider-collapse:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.praise-sider-collapse:focus-visible {
+  outline: 2px solid #6ee7b7;
+  outline-offset: 2px;
+}
+
+/* Collapsed sidebar menus that pop out keep the green look. */
+.ant-menu-submenu-popup .ant-menu-sub {
+  border-radius: 12px;
+}
+
+/* Phones: the sidebar opens as a drawer holding the same green card. */
+.praise-sider-drawer .ant-drawer-section,
+.praise-sider-drawer .ant-drawer-content {
+  background: transparent;
+  box-shadow: none;
 }
 
 /* Settings > System Settings: each logo previewed on the background it is shown on. */
@@ -70,15 +304,16 @@ body {
   align-items: center;
   justify-content: center;
   border-radius: 12px;
-  background: linear-gradient(180deg, #0b1f3a 0%, #001529 100%);
+  border: 1px solid #e5e7eb;
+  background: #fff;
 }
 
-/* Login logos sit on the login page's blue panel. */
+/* Login logos sit on the login page's green panel. */
 .system-settings-logo-preview.is-light {
-  background: linear-gradient(135deg, #0958d9 0%, #1677ff 100%);
+  background: #065f46;
 }
 
-/* The login background, previewed as a wide thumbnail under the same blue tint as the login page. */
+/* The login background, previewed as a wide thumbnail under the same tint as the login page. */
 .system-settings-logo-preview.is-wide {
   position: relative;
   width: 160px;
@@ -96,7 +331,7 @@ body {
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(160deg, rgba(0, 21, 41, 0.88), rgba(9, 88, 217, 0.78));
+  background: linear-gradient(160deg, rgba(6, 78, 59, 0.88), rgba(4, 120, 87, 0.78));
 }
 
 .system-settings-logo-preview img {
@@ -106,156 +341,51 @@ body {
   object-fit: contain;
 }
 
-.praise-sider-brand-text {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  white-space: nowrap;
-}
-
-.praise-sider-brand-name {
-  color: #fff;
-  font-size: 18px;
-  font-weight: 700;
-  line-height: 1.2;
-  letter-spacing: 0.02em;
-}
-
-.praise-sider-brand-tagline {
-  color: rgba(255, 255, 255, 0.62);
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.praise-sider-menu {
-  flex: 1;
-  min-height: 0;
-  overflow-x: hidden;
-  overflow-y: auto;
-  padding-bottom: 12px;
-}
-
-.praise-sider .ant-menu .ant-menu-item-group-title {
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  padding: 20px 24px 8px;
-}
-
-.praise-sider .ant-menu .ant-menu-item,
-.praise-sider .ant-menu .ant-menu-submenu-title {
-  position: relative;
-}
-
-.praise-sider .ant-menu .ant-menu-item-selected {
-  font-weight: 600;
-}
-
-/* Blue accent bar on the current page. */
-.praise-sider .ant-menu .ant-menu-item-selected::after {
-  content: '';
-  position: absolute;
-  inset-inline-start: 0;
-  inset-inline-end: auto;
-  top: 10px;
-  bottom: 10px;
-  width: 3px;
-  border: 0;
-  border-radius: 0 4px 4px 0;
-  background: #1677ff;
-  opacity: 1;
-  transform: none;
-}
-
-.praise-sider .ant-menu .ant-menu-submenu-title {
-  font-weight: 600;
-}
-
-.praise-sider-footer {
-  flex-shrink: 0;
-  padding: 12px;
-  border-top: 1px solid rgba(255, 255, 255, 0.05);
-  background: rgba(0, 0, 0, 0.2);
-}
-
-.praise-sider-collapse {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 8px;
-  border: 0;
-  border-radius: 8px;
-  background: transparent;
-  color: rgba(255, 255, 255, 0.62);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: background-color 0.2s ease, color 0.2s ease;
-}
-
-.praise-sider-collapse:hover {
-  color: #fff;
-  background: rgba(255, 255, 255, 0.06);
-}
-
-.praise-sider-collapse:focus-visible {
-  outline: 2px solid #1677ff;
-  outline-offset: 2px;
-}
-
-/* Phones: the sidebar opens as a drawer with the same navy look. */
-.praise-sider-drawer .ant-drawer-section,
-.praise-sider-drawer .ant-drawer-content {
-  background: linear-gradient(180deg, #0b1f3a 0%, #001529 100%);
-}
-
-.praise-sider-drawer .praise-sider-menu {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-}
-
-/* ---- Header (Contextual Bar) ---- */
+/* ---- Header (floating white card) ---- */
 .praise-header.ant-layout-header {
-  height: 64px;
+  flex-shrink: 0;
+  height: 72px;
+  margin: 14px 14px 0;
   padding: 0 20px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
   line-height: normal;
-  border-bottom: 1px solid #f0f0f0;
+  background: #fff;
+  border: 1px solid rgba(0, 0, 0, 0.05);
+  border-radius: 18px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05), 0 1px 3px rgba(0, 0, 0, 0.04);
 }
 
 @media (max-width: 575px) {
   .praise-header.ant-layout-header {
-    height: 56px;
+    height: 60px;
+    margin: 8px 8px 0;
     padding: 0 12px;
     gap: 8px;
+    border-radius: 14px;
   }
 }
 
 .praise-header-icon-button.ant-btn {
+  flex-shrink: 0;
   width: 36px;
   height: 36px;
-  border-radius: 8px;
-  color: #4b5563;
+  border-radius: 10px;
+  border-color: #f3f4f6;
+  background: #f9fafb;
+  color: #374151;
+  box-shadow: none;
 }
 
-.praise-header-breadcrumb {
-  min-width: 0;
-  overflow: hidden;
-  font-size: 14px;
-  white-space: nowrap;
+.praise-header-icon-button.ant-btn:hover {
+  border-color: #d1fae5 !important;
+  background: #f0fdf4 !important;
+  color: #059669 !important;
 }
 
-/* The breadcrumb shrinks (with …) so the account menu on the right is never pushed off screen. */
+/* The title shrinks (with …) so the account menu on the right is never pushed off screen. */
 .praise-header-left {
   flex: 1;
   min-width: 0;
@@ -266,28 +396,38 @@ body {
   flex-shrink: 0;
 }
 
-.praise-header-breadcrumb ol {
-  flex-wrap: nowrap;
+.praise-header-title-wrap {
+  min-width: 0;
 }
 
-.praise-header-breadcrumb li:last-child {
-  min-width: 0;
+.praise-header-title {
+  margin: 0;
+  color: #111827;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.2px;
+  white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.praise-header-breadcrumb li:last-child {
-  color: #111827;
-  font-weight: 600;
+.praise-header-sub {
+  margin: 2px 0 0;
+  color: #6b7280;
+  font-size: 12.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .praise-header-cycle {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 4px 12px;
+  padding: 7px 14px;
   border: 1px solid #d1fae5;
-  border-radius: 999px;
+  border-radius: 12px;
   background: #ecfdf5;
   color: #065f46;
   font-size: 13px;
@@ -311,35 +451,60 @@ body {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 4px 8px 4px 4px;
-  border: 0;
-  border-radius: 8px;
+  padding: 5px 10px 5px 5px;
+  border: 1px solid #f3f4f6;
+  border-radius: 14px;
   background: transparent;
   font: inherit;
   text-align: left;
   cursor: pointer;
-  transition: background-color 0.2s ease;
+  transition: background-color 0.12s ease, border-color 0.12s ease;
 }
 
 .praise-header-account:hover {
-  background: #f5f5f5;
+  background: #f9fafb;
+  border-color: #e5e7eb;
 }
 
 .praise-header-account:focus-visible {
-  outline: 2px solid #1677ff;
+  outline: 2px solid #059669;
   outline-offset: 2px;
 }
 
-.praise-header-avatar.ant-avatar {
+.praise-header-avatar {
   flex-shrink: 0;
-  background: #e6f4ff;
-  color: #1677ff;
+  overflow: hidden;
+  width: 38px;
+  height: 38px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #059669, #047857);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+}
+
+.praise-header-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  background: #f3f4f6;
+}
+
+@media (max-width: 575px) {
+  .praise-header-avatar {
+    width: 32px;
+    height: 32px;
+  }
 }
 
 .praise-header-account-text {
   display: flex;
   flex-direction: column;
-  max-width: 180px;
+  max-width: 200px;
   line-height: 1.25;
 }
 
@@ -354,6 +519,7 @@ body {
   color: #111827;
   font-size: 13px;
   font-weight: 600;
+  text-transform: uppercase;
 }
 
 .praise-header-account-role {
@@ -362,8 +528,146 @@ body {
 }
 
 .praise-header-account-caret {
+  color: #9ca3af;
+  font-size: 11px;
+}
+
+/* ---- Page area: one white card ----
+   The card fills the space under the header and stops 14px above the window edge, level with the
+   sidebar. Its body scrolls, so the card's edges stay put. */
+.praise-content.ant-layout-content {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  overflow: hidden;
+  padding: 14px;
+}
+
+.praise-page {
+  --page-pad: 24px;
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: #fff;
+  border: 1px solid rgba(0, 0, 0, 0.05);
+  border-radius: 16px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05), 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+
+@media (max-width: 575px) {
+  .praise-content.ant-layout-content {
+    padding: 8px;
+  }
+
+  .praise-page {
+    --page-pad: 16px;
+    border-radius: 14px;
+  }
+}
+
+.praise-page-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: var(--page-pad);
+  scrollbar-width: thin;
+  scrollbar-color: #d1d5db transparent;
+}
+
+/* Page title band at the top of the card (PageHeader): icon tile, title and subtitle. */
+.page-header {
+  margin: calc(var(--page-pad, 24px) * -1) calc(var(--page-pad, 24px) * -1) 20px;
+  padding: 16px var(--page-pad, 24px);
+  border-bottom: 1px solid #f3f4f6;
+}
+
+.page-header-icon {
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #064e3b, #047857);
+  color: #fff;
+  font-size: 16px;
+}
+
+.page-header-title.ant-typography {
+  margin: 0;
+  color: #111827;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.page-header-sub {
+  display: block;
+  margin-top: 2px;
+  color: #6b7280;
+  font-size: 12.5px;
+}
+
+/* ---- Shared controls, matched to EMIS ---- */
+
+/* Status filters (Segmented) as separate pills: grey, the chosen one dark green. */
+.praise-page .ant-segmented {
+  padding: 0;
+  background: transparent;
+}
+
+.praise-page .ant-segmented .ant-segmented-group {
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.praise-page .ant-segmented .ant-segmented-item {
+  border-radius: 999px;
+  background: #f3f4f6;
+  color: #4b5563;
+  font-weight: 600;
+}
+
+.praise-page .ant-segmented .ant-segmented-item:hover:not(.ant-segmented-item-selected):not(.ant-segmented-item-disabled) {
+  background: #e5e7eb;
+  color: #111827;
+}
+
+.praise-page .ant-segmented .ant-segmented-item::after {
+  display: none;
+}
+
+.praise-page .ant-segmented .ant-segmented-item-selected,
+.praise-page .ant-segmented .ant-segmented-thumb {
+  border-radius: 999px;
+  background: #064e3b;
+  color: #fff;
+  box-shadow: none;
+}
+
+.praise-page .ant-segmented .ant-segmented-item-label {
+  padding-inline: 14px;
+}
+
+/* Table headers: small grey capitals on a light band. */
+.ant-table-wrapper .ant-table-thead > tr > th,
+.ant-table-wrapper .ant-table-thead > tr > td {
   color: #6b7280;
   font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* Cards: rounder, with a soft shadow. */
+.praise-page .ant-card {
+  border-color: rgba(0, 0, 0, 0.06);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04), 0 1px 2px rgba(0, 0, 0, 0.03);
 }
 
 /* ---- Responsive page basics ---- */
@@ -441,7 +745,7 @@ body {
 }
 
 .nomination-docs-dropzone .anticon {
-  color: #1677ff;
+  color: #065f46;
   font-size: 18px;
 }
 

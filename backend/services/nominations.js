@@ -13,7 +13,6 @@ const CRITERIA_KEYS = ['achievements', 'method', 'impact', 'behavioral_indicator
 // The official PRAISE rating matrix weights, used unless the Secretariat sets an award's own.
 // Percentages, summing to 100.
 const DEFAULT_WEIGHTS = { achievements: 20, method: 30, impact: 30, behavioral_indicators: 20 }
-const NOMINATOR_TYPES = ['supervisor', 'co_employee', 'external']
 const UPLOAD_DIR = path.join(__dirname, '..', 'uploads')
 
 // details: extra fields sent with the message, for a page that needs to react (for example a
@@ -593,7 +592,7 @@ function cleanResponses(responses, existing) {
   )
 }
 
-function assertReadyToSubmit({ cycle, eligibility, tier, category, employee, responses, nominator, documentedCriteria, missingDocuments, onDate }) {
+function assertReadyToSubmit({ cycle, eligibility, tier, category, employee, responses, nominator, documentedCriteria, onDate }) {
   if (!isWithinNominationWindow(cycle, onDate)) {
     throw new HttpError(400, `${cycle.name} nominations are open ${cycle.nomination_start} to ${cycle.nomination_end} only.`)
   }
@@ -605,40 +604,32 @@ function assertReadyToSubmit({ cycle, eligibility, tier, category, employee, res
   if (CRITERIA_KEYS.some((key) => !documentedCriteria.has(key))) {
     throw new HttpError(400, 'Attach at least one supporting document to every criterion before submitting.')
   }
-  if (missingDocuments.length > 0) {
-    throw new HttpError(400, `Attach the required documents before submitting: ${missingDocuments.join(', ')}.`)
-  }
 
-  if (!nominator.nominator_type) throw new HttpError(400, 'Select who is nominating.')
-  if (nominator.nominator_type === 'external' ? !nominator.nominator_name : !nominator.nominator_employee_id) {
-    throw new HttpError(400, 'Enter the name of the nominator.')
+  if (nominator.nominator_type === 'external' && !nominator.nominator_name) {
+    throw new HttpError(400, 'Enter the name of the private person or organization nominating.')
   }
   if (employee && nominator.nominator_employee_id === employee.id) {
-    throw new HttpError(400, 'Nominees cannot nominate themselves.')
+    throw new HttpError(400, 'You cannot nominate yourself.')
   }
 }
 
+// The nominator is the signed-in employee. They count as a supervisor nominator when EMIS records
+// them as the nominee's immediate supervisor, otherwise as a co-employee. Only the Secretariat can
+// instead encode a nomination on behalf of a private person or organization (a paper nomination).
 // nominee: { employee, section } from checkNominee.
-async function cleanNominator(body, nominee) {
-  const type = NOMINATOR_TYPES.includes(body.nominator_type) ? body.nominator_type : null
-  const isExternal = type === 'external'
-  const employeeId = type && !isExternal ? (body.nominator_employee_id ?? null) : null
-
-  if (employeeId && !(await getEmployee(employeeId))) throw new HttpError(400, 'The nominator was not found.')
-
-  // A supervisor nominator must be the nominee's immediate supervisor on record in EMIS. When EMIS
-  // has no head recorded yet (local data is incomplete), any employee is accepted.
-  if (type === 'supervisor' && employeeId) {
-    const supervisors = await listImmediateSupervisors({ employeeId: nominee.employee?.id, sectionId: nominee.section?.id })
-    if (supervisors.length > 0 && !supervisors.some((supervisor) => supervisor.id === employeeId)) {
-      throw new HttpError(400, "The supervisor must be the nominee's immediate supervisor.")
-    }
+async function cleanNominator(body, nominee, actor) {
+  if (body.nominator_type === 'external' && canSeeAll(actor)) {
+    return { nominator_type: 'external', nominator_employee_id: null, nominator_name: String(body.nominator_name ?? '').trim() || null }
   }
 
+  if (!(await getEmployee(actor.id))) {
+    throw new HttpError(400, 'Your account is not linked to an employee record, so it cannot be the nominator.')
+  }
+  const supervisors = await listImmediateSupervisors({ employeeId: nominee.employee?.id, sectionId: nominee.section?.id })
   return {
-    nominator_type: type,
-    nominator_employee_id: employeeId,
-    nominator_name: isExternal ? String(body.nominator_name ?? '').trim() || null : null,
+    nominator_type: supervisors.some((supervisor) => supervisor.id === actor.id) ? 'supervisor' : 'co_employee',
+    nominator_employee_id: actor.id,
+    nominator_name: null,
   }
 }
 
@@ -667,15 +658,16 @@ async function saveNomination(body, id, actor) {
   })
   assertPastRenominationWait(eligibility)
   const responses = cleanResponses(body.form_responses, existing?.form_responses)
-  const nominator = await cleanNominator(body, { employee, section })
+  const nominator = await cleanNominator(body, { employee, section }, actor)
 
   if (status === 'submitted') {
-    // Documents are attached to the draft before it is submitted. Each criterion needs at least one,
-    // and the required documents (nomination form, IPCR or DPCR/OPCR) must be there.
-    const [documents] = await db.query('SELECT doc_type, criterion FROM praise_nomination_documents WHERE nomination_id = ?', [id ?? 0])
-    const documentedCriteria = new Set(documents.map((row) => row.criterion).filter(Boolean))
-    const missingDocuments = findMissingDocuments({ employee_id: employee?.id, section_id: section?.id }, documents)
-    assertReadyToSubmit({ cycle, eligibility, tier, category, employee, responses, nominator, documentedCriteria, missingDocuments, onDate })
+    // Documents are attached to the draft before it is submitted. Each criterion needs at least one.
+    const [rows] = await db.query(
+      'SELECT DISTINCT criterion FROM praise_nomination_documents WHERE nomination_id = ? AND criterion IS NOT NULL',
+      [id ?? 0],
+    )
+    const documentedCriteria = new Set(rows.map((row) => row.criterion))
+    assertReadyToSubmit({ cycle, eligibility, tier, category, employee, responses, nominator, documentedCriteria, onDate })
   }
 
   const values = {
@@ -768,27 +760,20 @@ async function assertDraft(nominationId, actor) {
   if (nomination.status !== 'draft') throw new HttpError(409, 'Documents can only change while the nomination is a draft.')
 }
 
-// Documents the nominator uploads in their own slot (not under a criterion). They count toward
-// findMissingDocuments; the Secretariat can still correct the type in the checklist.
-const REQUIRED_UPLOAD_TYPES = ['nomination_form', 'ipcr', 'dpcr', 'opcr']
-
-async function addDocument(nominationId, file, { criterion, docType } = {}, actor) {
-  // A required document has its type and no criterion. Otherwise only a known criterion is
-  // stored; anything else is kept as untied (NULL).
-  const requiredType = REQUIRED_UPLOAD_TYPES.includes(docType) ? docType : null
-  const tag = !requiredType && CRITERIA_KEYS.includes(criterion) ? criterion : null
+async function addDocument(nominationId, file, criterion, actor) {
+  // Only a known criterion is stored; anything else is kept as untied (NULL).
+  const tag = CRITERIA_KEYS.includes(criterion) ? criterion : null
   try {
     await assertDraft(nominationId, actor)
     const [result] = await db.query('INSERT INTO praise_nomination_documents SET ?', {
       nomination_id: nominationId,
       criterion: tag,
-      ...(requiredType ? { doc_type: requiredType } : {}),
       file_name: file.originalname,
       file_path: file.filename,
       mime_type: file.mimetype,
       file_size: file.size,
     })
-    return { id: result.insertId, file_name: file.originalname, criterion: tag, doc_type: requiredType ?? 'other' }
+    return { id: result.insertId, file_name: file.originalname, criterion: tag }
   } catch (error) {
     await fs.rm(path.join(UPLOAD_DIR, file.filename), { force: true })
     throw error

@@ -54,6 +54,13 @@ async function getEmployee(id) {
   return employee
 }
 
+// The path EMIS saved for the employee's profile picture (users.photo, e.g. "profile/123.png",
+// relative to EMIS's uploads folder), or null.
+async function getEmployeePhotoPath(id) {
+  const [[row]] = await db.query('SELECT photo FROM users WHERE user_id = ?', [id])
+  return row?.photo?.trim() || null
+}
+
 async function getEmployeeNames() {
   const employees = await queryEmployees()
   return new Map(employees.map((employee) => [employee.id, employee.name]))
@@ -164,6 +171,7 @@ async function getLoginAccount(identifier) {
 module.exports = {
   getApprovedIpcrScores,
   getEmployee,
+  getEmployeePhotoPath,
   listImmediateSupervisors,
   getEmployeeNames,
   getLoginAccount,

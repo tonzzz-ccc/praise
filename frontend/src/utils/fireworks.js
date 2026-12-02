@@ -1,4 +1,4 @@
-const COLORS = ['#0958d9', '#1677ff', '#4096ff', '#91caff', '#ffffff']
+const COLORS = ['#064e3b', '#065f46', '#059669', '#a7f3d0', '#ffffff']
 const PARTICLE_COUNT = 28
 const DURATION_MS = 1000
 const GRAVITY = 260

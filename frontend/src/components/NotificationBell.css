@@ -29,12 +29,12 @@
 }
 
 .praise-notification.is-unread {
-  background: rgba(22, 119, 255, 0.05);
+  background: rgba(6, 95, 70, 0.05);
 }
 
 .praise-notification.is-unread:hover,
 .praise-notification.is-unread:focus-visible {
-  background: rgba(22, 119, 255, 0.09);
+  background: rgba(6, 95, 70, 0.09);
 }
 
 .praise-notification-icon {

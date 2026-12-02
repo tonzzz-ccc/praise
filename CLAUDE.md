@@ -46,7 +46,9 @@ starting data, safe to re-run), `backup-db` (mysqldump into `backend/backups/`),
 ## Hard rules: do not break these
 
 1. **Never write to EMIS tables.** PRAISE only reads `users`, `reference_sections`, PDS and IPCR
-   data. It writes only to `praise_*` tables.
+   data. It writes only to `praise_*` tables. Profile pictures are also EMIS's: PRAISE reads the
+   file named in `users.photo` from EMIS's uploads folder (`EMIS_UPLOAD_DIR` in `backend/.env`,
+   `services/profilePhotos.js`) and never saves pictures of its own.
 2. **Do not drop or modify the old separate `praise` schema.** It is the rollback source for the
    EMIS migration and is kept on purpose as a safety net.
 3. **Back up before any database change**: `npm run backup-db`. Never run `rollback`, `DROP`,
@@ -61,6 +63,9 @@ starting data, safe to re-run), `backup-db` (mysqldump into `backend/backups/`),
    Do not add features that need internet access (cloud services, external email, CDNs). Use
    local alternatives (in-app notifications, backups to an external drive or NAS).
 7. **Use Ant Design** components and theme tokens for UI. Match the style of existing pages.
+   The look copies EMIS (green gradient sidebar card, floating header card, one white card per
+   page, emerald `#065f46`, DM Sans at 14px). The font is bundled (`@fontsource-variable/dm-sans`
+   in `main.jsx`), not loaded from Google Fonts, so it works on the LAN without internet.
 
 ## Client rules (settled, do not change without client approval)
 
@@ -68,6 +73,9 @@ starting data, safe to re-run), `backup-db` (mysqldump into `backend/backups/`),
 `praise_nominations.status`:
 `draft → submitted → validated → shortlisted → endorsed → awarded`, with side exits
 `disqualified`, `closed` (auto-closed duplicate) and `not_selected`.
+- The **nominator is the signed-in employee**, set automatically (no nominator section on the
+  form). Only the Secretariat can encode a nomination on behalf of a private person or
+  organization (`cleanNominator` in `services/nominations.js`; decided 2026-12-01).
 - Only the **Secretariat** validates or disqualifies (reasons: `incomplete_documents`,
   `misrepresentation`, `special_favor`).
 - Only the **Committee** screens. Only the **COH** selects winners. Only the **Secretariat**
@@ -86,10 +94,9 @@ starting data, safe to re-run), `backup-db` (mysqldump into `backend/backups/`),
 - Previous winners of the same award wait 3 years (counted from the end of the cycle they won).
 - Group/section nominees: all current members are included; individual checks do not apply.
   Section nominations need a **DPCR or OPCR** (either one).
-- Required documents: every nomination needs a **nomination form**, plus an **IPCR** (individual)
-  or a **DPCR or OPCR** (section). The nominator uploads them in their own slots on the nomination
-  page and cannot submit without them (`findMissingDocuments` in `services/nominations.js`;
-  approved 2026-12-01).
+- Required documents (nomination form, plus IPCR for an individual or DPCR/OPCR for a section) are
+  not enforced by the system. Nominators attach documents per criterion only; the Secretariat
+  sets each document's type in the Validation checklist (decided 2026-12-01).
 - Validation: the Secretariat can validate once **every document is ticked Verified**. Document
   types are not checked at validation (client decision, 2026-12-01); a missing type only shows as
   a reminder in the Validation drawer.

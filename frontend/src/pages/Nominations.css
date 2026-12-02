@@ -1,5 +1,5 @@
-/* Nominations: the same card grid as Award Categories (AwardCategories.css), plus the parts only
-   a nomination has: status tab counts, the nominee line and the documents progress bar. */
+/* Nominations: the toolbar from Award Categories (AwardCategories.css), status tab counts, and
+   the nominations table. The nomination-card-* classes are shared with CardList and Committee. */
 .nominations-tabs {
   max-width: 100%;
   overflow-x: auto;
@@ -19,8 +19,8 @@
 }
 
 .ant-segmented-item-selected .nominations-tab-count {
-  background: #e6f4ff;
-  color: #1677ff;
+  background: #ecfdf5;
+  color: #065f46;
 }
 
 .nominations-filter.ant-select {
@@ -52,8 +52,8 @@
 
 .nomination-card-avatar.ant-avatar {
   flex-shrink: 0;
-  background: #e6f4ff;
-  color: #1677ff;
+  background: #ecfdf5;
+  color: #065f46;
   font-size: 12px;
   font-weight: 700;
 }
@@ -95,7 +95,7 @@
 .nomination-card-progress-track div {
   height: 100%;
   border-radius: 999px;
-  background: linear-gradient(90deg, #0958d9, #1677ff);
+  background: #065f46;
 }
 
 .nomination-card-actions {
@@ -107,11 +107,79 @@
   padding: 40px 16px;
   border: 1px dashed #e5e7eb;
   border-radius: 14px;
-  background: #fafcff;
+  background: #f7fdfa;
 }
 
 @media (max-width: 767px) {
   .nominations-filter.ant-select {
     width: 100%;
   }
+}
+
+/* ---- Table view (EMIS Service Request style) ---- */
+.nominations-table .ant-table {
+  border: 1px solid #f0f0f0;
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.nominations-table .ant-table-tbody > tr > td {
+  vertical-align: middle;
+}
+
+.nominations-no {
+  color: #6b7280;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.nominations-award {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 240px;
+}
+
+@media (max-width: 575px) {
+  .nominations-award {
+    min-width: 0;
+    align-items: flex-start;
+  }
+}
+
+.nominations-award-name {
+  color: #111827;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.nominations-award-sub {
+  margin-top: 2px;
+  color: #6b7280;
+  font-size: 13px;
+}
+
+.nominations-muted {
+  color: #4b5563;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.nominations-muted .anticon {
+  margin-right: 4px;
+  color: #9ca3af;
+}
+
+.nominations-small {
+  margin-top: 2px;
+  color: #6b7280;
+  font-size: 12px;
+}
+
+.nominations-table .nomination-card-actions {
+  justify-content: flex-end;
+}
+
+.nominations-award .nomination-card-status.ant-tag {
+  margin-top: 6px;
 }

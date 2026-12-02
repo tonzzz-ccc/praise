@@ -26,9 +26,9 @@
 }
 
 .rating-options .rating-option.ant-radio-button-wrapper-checked {
-  border-color: #1677ff;
+  border-color: #065f46;
   background: #f0f7ff;
-  box-shadow: 0 0 0 1px #1677ff;
+  box-shadow: 0 0 0 1px #065f46;
 }
 
 .rating-option > span:last-child {
@@ -59,7 +59,7 @@
 }
 
 .ant-radio-button-wrapper-checked .rating-option-level {
-  background: #1677ff;
+  background: #065f46;
   color: #fff;
 }
 
@@ -71,7 +71,7 @@
 
 .rating-option-percent {
   margin-left: auto;
-  color: #1677ff;
+  color: #065f46;
   font-size: 13px;
   font-weight: 700;
 }
@@ -87,7 +87,7 @@
   justify-content: space-between;
   padding: 12px 16px;
   border-radius: 10px;
-  background: linear-gradient(135deg, #0b1f3a, #1677ff);
+  background: #065f46;
   color: #fff;
 }
 

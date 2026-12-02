@@ -12,7 +12,7 @@
   padding: 48px clamp(32px, 6vw, 88px);
   color: #fff;
   background:
-    linear-gradient(160deg, rgba(0, 21, 41, 0.88), rgba(9, 88, 217, 0.78)),
+    linear-gradient(160deg, rgba(2, 44, 34, 0.88), rgba(4, 120, 87, 0.78)),
     var(--auth-background, url('/background.jpg')) center / cover no-repeat;
 }
 
@@ -32,7 +32,7 @@
 
 .auth-agency {
   margin: 0 0 8px;
-  color: #bae0ff;
+  color: #d1fae5;
   font-size: 15px;
   font-weight: 600;
   letter-spacing: 0.12em;
@@ -79,7 +79,7 @@
   background: #fff;
   border-radius: 16px;
   box-shadow:
-    0 12px 40px rgba(0, 21, 41, 0.08),
+    0 12px 40px rgba(2, 44, 34, 0.08),
     0 2px 8px rgba(0, 0, 0, 0.04);
 }
 
@@ -94,12 +94,12 @@
 }
 
 .auth-card a {
-  color: #1677ff;
+  color: #065f46;
   text-decoration: none;
 }
 
 .auth-card a:hover {
-  color: #4096ff;
+  color: #059669;
 }
 
 .auth-title.ant-typography {

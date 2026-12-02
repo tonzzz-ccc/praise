@@ -82,7 +82,7 @@
 /* An empty committee seat. */
 .award-card.is-vacant {
   border: 1px dashed #d1d5db;
-  background: #fafcff;
+  background: #f7fdfa;
   box-shadow: none;
 }
 

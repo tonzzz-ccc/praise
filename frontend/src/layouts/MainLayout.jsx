@@ -1,11 +1,8 @@
 import { createElement, useEffect, useState } from 'react'
 import {
   Alert,
-  Avatar,
-  Breadcrumb,
   Button,
   ConfigProvider,
-  Divider,
   Drawer,
   Dropdown,
   Flex,
@@ -13,7 +10,6 @@ import {
   Layout,
   Menu,
   Select,
-  theme,
 } from 'antd'
 import {
   DoubleLeftOutlined,
@@ -25,7 +21,6 @@ import {
   MenuOutlined,
   MenuUnfoldOutlined,
   TrophyOutlined,
-  UserOutlined,
 } from '@ant-design/icons'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { findActivePath, navigation, visibleNavigation } from '../config/navigation'
@@ -33,33 +28,59 @@ import { useAccess } from '../hooks/useAccess'
 import { useApi } from '../hooks/useApi'
 import { brandingLogo, useBranding } from '../hooks/useBranding'
 import NotificationBell from '../components/NotificationBell'
-import { listCycles } from '../services/api'
+import { listCycles, profilePhotoUrl } from '../services/api'
 import { playFarewell } from '../utils/fireworks'
 
 const { Header, Sider, Content } = Layout
 
-// Sidebar menu look (Refined Navy), set through antd's Menu tokens so antd's own styles cannot
-// override it: rows inset 12px with rounded corners, a soft blue current page, no separate
-// background behind open groups.
+// Sidebar menu look (same as EMIS): white text on the green gradient card, the current page on a
+// lighter translucent background.
 const siderMenuTheme = {
   components: {
     Menu: {
-      darkItemBg: 'transparent',
-      darkSubMenuItemBg: 'transparent',
-      darkPopupBg: '#0b1f3a',
-      darkItemColor: 'rgba(255, 255, 255, 0.65)',
-      darkItemHoverColor: '#ffffff',
-      darkItemHoverBg: 'rgba(255, 255, 255, 0.06)',
-      darkItemSelectedBg: 'rgba(22, 119, 255, 0.18)',
-      darkItemSelectedColor: '#ffffff',
-      darkGroupTitleColor: 'rgba(255, 255, 255, 0.55)',
-      itemHeight: 40,
-      itemMarginInline: 12,
+      itemBg: 'transparent',
+      subMenuItemBg: 'transparent',
+      popupBg: '#065f46',
+      itemColor: 'rgba(255, 255, 255, 0.78)',
+      itemHoverColor: '#fff',
+      itemHoverBg: 'rgba(255, 255, 255, 0.10)',
+      itemActiveBg: 'rgba(255, 255, 255, 0.14)',
+      itemSelectedBg: 'rgba(255, 255, 255, 0.18)',
+      itemSelectedColor: '#fff',
+      groupTitleColor: 'rgba(255, 255, 255, 0.5)',
+      activeBarBorderWidth: 0,
+      itemHeight: 44,
+      itemMarginInline: 0,
       itemMarginBlock: 2,
-      itemBorderRadius: 8,
-      subMenuItemBorderRadius: 8,
+      itemBorderRadius: 12,
+      subMenuItemBorderRadius: 10,
+      iconMarginInlineEnd: 10,
     },
   },
+}
+
+// The header avatar: the employee's EMIS profile picture, or their initials when they have none
+// (or it cannot be loaded).
+function AccountAvatar({ me }) {
+  const [failedVersion, setFailedVersion] = useState(null)
+  const version = me.photo_version
+  return (
+    <span className="praise-header-avatar" aria-hidden>
+      {version && failedVersion !== version ? (
+        <img src={profilePhotoUrl(version)} alt="" onError={() => setFailedVersion(version)} />
+      ) : (
+        initials(me.name)
+      )}
+    </span>
+  )
+}
+
+// Two letters for the avatar, e.g. "JUAN DELA CRUZ" -> "JC".
+function initials(name = '') {
+  const words = name.trim().split(/\s+/).filter(Boolean)
+  if (words.length === 0) return '?'
+  const last = words.length > 1 ? words[words.length - 1][0] : ''
+  return `${words[0][0]}${last}`.toUpperCase()
 }
 
 function previewOptions(access) {
@@ -118,9 +139,6 @@ export default function MainLayout() {
   const screens = Grid.useBreakpoint()
   const branding = useBranding()
   const sidebarLogo = brandingLogo(branding, 'sidebar')
-  const {
-    token: { colorBgContainer, borderRadiusLG },
-  } = theme.useToken()
 
   // Play the farewell, then sign out. playFarewell signs out immediately if motion is reduced
   // or the animation cannot run, so logout is never blocked.
@@ -157,19 +175,15 @@ export default function MainLayout() {
   const toggleSidebar = () => (isMobile ? setMobileOpen(true) : setCollapsed(!collapsed))
 
   const sidebar = (
-    <>
+    <div className="praise-sider-inner">
       <div className="praise-sider-brand">
-        {sidebarLogo ? (
-          <img className="praise-sider-brand-logo" src={sidebarLogo} alt="" />
-        ) : (
-          <span className="praise-sider-brand-icon" aria-hidden>
-            <TrophyOutlined />
-          </span>
-        )}
+        <span className="praise-sider-brand-logo" aria-hidden>
+          {sidebarLogo ? <img src={sidebarLogo} alt="" /> : <TrophyOutlined />}
+        </span>
         {!isCollapsed && (
           <span className="praise-sider-brand-text">
             <span className="praise-sider-brand-name">PRAISE</span>
-            <span className="praise-sider-brand-tagline">Awards &amp; Incentives</span>
+            <span className="praise-sider-brand-tagline">Program on Awards and Incentives for Service Excellence</span>
           </span>
         )}
       </div>
@@ -178,7 +192,6 @@ export default function MainLayout() {
       <div className="praise-sider-menu">
         <ConfigProvider theme={siderMenuTheme}>
           <Menu
-            theme="dark"
             mode="inline"
             defaultOpenKeys={defaultOpenKeys}
             selectedKeys={activePath ? [activePath] : []}
@@ -204,12 +217,12 @@ export default function MainLayout() {
           </button>
         </div>
       )}
-    </>
+    </div>
   )
 
   return (
     // Full-viewport height: the sidebar and header stay put while only the content area scrolls.
-    <Layout style={{ height: '100dvh', overflow: 'hidden' }}>
+    <Layout className="praise-shell" style={{ height: '100dvh', overflow: 'hidden' }}>
       {isMobile ? (
         <Drawer
           placement="left"
@@ -219,8 +232,8 @@ export default function MainLayout() {
           closable={false}
           rootClassName="praise-sider praise-sider-drawer"
           styles={{
-            section: { background: 'linear-gradient(180deg, #0b1f3a 0%, #001529 100%)' },
-            body: { padding: 0, display: 'flex', flexDirection: 'column' },
+            section: { background: 'transparent', boxShadow: 'none' },
+            body: { padding: 12, display: 'flex', flexDirection: 'column' },
           }}
         >
           {sidebar}
@@ -232,36 +245,33 @@ export default function MainLayout() {
           collapsed={collapsed}
           breakpoint="lg"
           onBreakpoint={setCollapsed}
-          theme="dark"
-          width={240}
+          theme="light"
+          width={268}
+          collapsedWidth={92}
           className="praise-sider"
         >
           {sidebar}
         </Sider>
       )}
 
-      <Layout>
-        <Header className="praise-header" style={{ background: colorBgContainer }}>
+      <Layout className="praise-main">
+        <Header className="praise-header">
           <Flex align="center" gap={12} className="praise-header-left">
             <Button
-              type="text"
               className="praise-header-icon-button"
               aria-label={isMobile ? 'Open menu' : collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
               icon={isMobile ? <MenuOutlined /> : collapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
               onClick={toggleSidebar}
             />
-            {screens.sm && activeItem && (
-              <>
-                <Divider orientation="vertical" style={{ height: 20, margin: 0 }} />
-                <Breadcrumb
-                  className="praise-header-breadcrumb"
-                  items={screens.xl ? [{ title: activeCategory.label }, { title: activeItem.label }] : [{ title: activeItem.label }]}
-                />
-              </>
+            {activeItem && (
+              <div className="praise-header-title-wrap">
+                <h1 className="praise-header-title">{activeItem.label}</h1>
+                {screens.md && activeItem.description && <p className="praise-header-sub">{activeItem.description}</p>}
+              </div>
             )}
           </Flex>
 
-          <Flex align="center" gap={screens.md ? 12 : 8} className="praise-header-right">
+          <Flex align="center" gap={screens.md ? 10 : 6} className="praise-header-right">
             {screens.xl && <CyclePill />}
             {canManageAccess && (
               <Select
@@ -276,7 +286,6 @@ export default function MainLayout() {
               />
             )}
             <NotificationBell />
-            <Divider orientation="vertical" style={{ height: 24, margin: 0 }} />
             <Dropdown
               trigger={['click']}
               placement="bottomRight"
@@ -296,7 +305,7 @@ export default function MainLayout() {
               }}
             >
               <button type="button" className="praise-header-account" aria-label="Account menu">
-                <Avatar size={32} icon={<UserOutlined />} className="praise-header-avatar" />
+                <AccountAvatar me={me} />
                 {screens.lg && (
                   <span className="praise-header-account-text">
                     <span className="praise-header-account-name">{me.name}</span>
@@ -309,18 +318,15 @@ export default function MainLayout() {
           </Flex>
         </Header>
 
-        <Content
-          style={{
-            flex: 1,
-            overflow: 'auto',
-            margin: screens.sm === false ? 8 : 16,
-            padding: screens.sm === false ? 16 : 24,
-            background: colorBgContainer,
-            borderRadius: borderRadiusLG,
-          }}
-        >
-          {error && <Alert type="error" title={error.message} style={{ marginBottom: 16 }} />}
-          <Outlet />
+        {/* Each page sits on one white card, as in EMIS. The card always ends where the sidebar
+            ends, and only the inside of the card scrolls. */}
+        <Content className="praise-content">
+          <div className="praise-page">
+            <div className="praise-page-body">
+              {error && <Alert type="error" title={error.message} style={{ marginBottom: 16 }} />}
+              <Outlet />
+            </div>
+          </div>
         </Content>
       </Layout>
     </Layout>
