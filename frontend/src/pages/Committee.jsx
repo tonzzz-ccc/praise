@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Alert, Button, Form, Input, Modal, Popconfirm, Select, Tag } from 'antd'
-import { CrownOutlined, DeleteOutlined, PlusOutlined, SearchOutlined, SolutionOutlined, StopOutlined, UserOutlined } from '@ant-design/icons'
-import { CardGrid, CardGroup, CardStat, CardTop } from '../components/CardList'
+import { CrownOutlined, DeleteOutlined, PlusOutlined, SearchOutlined, SolutionOutlined, StopOutlined, UndoOutlined, UserOutlined } from '@ant-design/icons'
+import { CardGrid, CardGroup } from '../components/CardList'
 import PageHeader from '../components/PageHeader'
 import { useAccess } from '../hooks/useAccess'
 import { useApi } from '../hooks/useApi'
@@ -11,9 +11,11 @@ import {
   listCommittee,
   listCycles,
   listEmployees,
+  reinstateCommitteeMember,
   relieveCommitteeMember,
   removeCommitteeMember,
 } from '../services/api'
+import './Committee.css'
 
 // Fixed seats per cycle, matching the backend.
 const roleOptions = [
@@ -23,8 +25,6 @@ const roleOptions = [
 ]
 
 const seatsTaken = (members, role) => members.filter((member) => member.role === role).length
-
-const roleLabel = (value) => roleOptions.find((role) => role.value === value)?.label
 
 function AddMemberModal({ open, cycleId, members, role, onCancel, onAdded }) {
   const [form] = Form.useForm()
@@ -123,30 +123,45 @@ function RelieveModal({ member, onCancel, onRelieved }) {
 
 const roleIcons = { chair: <CrownOutlined />, secretariat: <SolutionOutlined />, member: <UserOutlined /> }
 
-function MemberCard({ member, canManage, onRelieve, onRemove }) {
+function MemberCard({ member, canManage, onRelieve, onRemove, onReinstate }) {
   const relieved = member.status === 'relieved'
   return (
-    <article className={`award-card${relieved ? ' is-inactive' : ''}`}>
-      <CardTop
-        icon={roleIcons[member.role]}
-        code={roleLabel(member.role)}
-        status={
-          <Tag color={relieved ? 'red' : 'green'} className="nomination-card-status">
-            {relieved ? 'Relieved' : 'Active'}
-          </Tag>
-        }
-      />
-      <h3 className="award-card-title">{member.name}</h3>
-
-      <div className="award-card-grant">
-        <CardStat label="Employee No.">{member.employee_id}</CardStat>
-        {relieved && (
-          <>
-            <CardStat label="Relieved on">{formatShortDate(member.relieved_at)}</CardStat>
-            {member.relieved_reason && <div className="nomination-card-meta" style={{ whiteSpace: 'normal' }}>{member.relieved_reason}</div>}
-          </>
-        )}
+    <article className={`award-card committee-card${relieved ? ' is-inactive' : ''}`}>
+      <div className="committee-card-main">
+        <span className="award-card-chip" aria-hidden>
+          {roleIcons[member.role]}
+        </span>
+        <div className="committee-card-text">
+          <h3 className="award-card-title" title={member.name}>{member.name}</h3>
+          <span className="committee-card-sub">Employee No. {member.employee_id}</span>
+        </div>
+        <Tag color={relieved ? 'red' : 'green'} className="nomination-card-status">
+          {relieved ? 'Relieved' : 'Active'}
+        </Tag>
       </div>
+
+      {relieved && (
+        <p className="committee-card-note">
+          Relieved {formatShortDate(member.relieved_at)}
+          {member.relieved_reason && ` · ${member.relieved_reason}`}
+        </p>
+      )}
+
+      {canManage && relieved && (
+        <div className="award-card-footer">
+          <span />
+          <Popconfirm
+            title={`Reinstate ${member.name}?`}
+            description="They return to the committee and take part from here on."
+            okText="Reinstate"
+            onConfirm={() => onReinstate(member.id)}
+          >
+            <Button size="small" icon={<UndoOutlined />}>
+              Reinstate
+            </Button>
+          </Popconfirm>
+        </div>
+      )}
 
       {canManage && !relieved && (
         <div className="award-card-footer">
@@ -172,10 +187,16 @@ function MemberCard({ member, canManage, onRelieve, onRemove }) {
 
 function VacantSeat({ role, canManage, onAdd }) {
   return (
-    <article className="award-card is-vacant">
-      <CardTop icon={<PlusOutlined />} code={role.label} />
-      <h3 className="award-card-title">Vacant seat</h3>
-      <p className="award-card-description">No one holds this seat yet.</p>
+    <article className="award-card committee-card is-vacant">
+      <div className="committee-card-main">
+        <span className="award-card-chip" aria-hidden>
+          <PlusOutlined />
+        </span>
+        <div className="committee-card-text">
+          <h3 className="award-card-title">Vacant seat</h3>
+          <span className="committee-card-sub">No {role.label} yet</span>
+        </div>
+      </div>
       {canManage && (
         <div className="award-card-footer">
           <span />
@@ -209,6 +230,16 @@ export default function Committee() {
       await removeCommitteeMember(id)
     } catch (removeError) {
       setActionError(removeError.message)
+    }
+    reload()
+  }
+
+  async function reinstate(id) {
+    setActionError(null)
+    try {
+      await reinstateCommitteeMember(id)
+    } catch (reinstateError) {
+      setActionError(reinstateError.message)
     }
     reload()
   }
@@ -276,9 +307,9 @@ export default function Committee() {
                 </Tag>
               }
             >
-              <CardGrid>
+              <CardGrid className="committee-grid">
                 {shown.map((member) => (
-                  <MemberCard key={member.id} member={member} canManage={canManage} onRelieve={setRelieving} onRemove={remove} />
+                  <MemberCard key={member.id} member={member} canManage={canManage} onRelieve={setRelieving} onRemove={remove} onReinstate={reinstate} />
                 ))}
                 {Array.from({ length: vacant }, (_, index) => (
                   <VacantSeat key={`vacant-${index}`} role={role} canManage={canManage && Boolean(cycleId)} onAdd={setAdding} />

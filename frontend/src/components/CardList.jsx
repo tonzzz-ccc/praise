@@ -56,11 +56,11 @@ export function CardStat({ label, children }) {
 }
 
 // The card grid, with loading skeletons and an empty message.
-export function CardGrid({ loading, emptyText, children }) {
+export function CardGrid({ loading, emptyText, className = '', children }) {
   const items = [children].flat(Infinity).filter(Boolean)
   if (loading) {
     return (
-      <div className="award-grid">
+      <div className={`award-grid ${className}`}>
         {[0, 1, 2].map((key) => (
           <div key={key} className="award-card">
             <Skeleton active />
@@ -76,7 +76,7 @@ export function CardGrid({ loading, emptyText, children }) {
       </div>
     )
   }
-  return <div className="award-grid">{items}</div>
+  return <div className={`award-grid ${className}`}>{items}</div>
 }
 
 // One award's heading (with tags and buttons on the right) above its own card grid.

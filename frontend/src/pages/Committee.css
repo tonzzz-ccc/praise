@@ -1,0 +1,60 @@
+/* Committee seats: compact cards, one line per person (icon, name and employee no., status). */
+.committee-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
+  gap: 12px;
+}
+
+.committee-card.award-card {
+  padding: 12px 14px;
+}
+
+.committee-card-main {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.committee-card .award-card-chip {
+  width: 34px;
+  height: 34px;
+  font-size: 15px;
+}
+
+.committee-card-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.committee-card .award-card-title {
+  margin: 0;
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.committee-card-sub {
+  color: #6b7280;
+  font-size: 12.5px;
+}
+
+.committee-card .nomination-card-status.ant-tag {
+  flex-shrink: 0;
+  margin: 0;
+}
+
+.committee-card-note {
+  margin: 8px 0 0;
+  color: #6b7280;
+  font-size: 12.5px;
+}
+
+.committee-card .award-card-footer {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid #f3f4f6;
+}

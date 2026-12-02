@@ -51,6 +51,7 @@ const TYPE_LOOK = {
   conferment_scheduled: { icon: CalendarOutlined, color: 'colorPrimary' },
   committee_added: { icon: TeamOutlined, color: 'colorPrimary' },
   committee_relieved: { icon: TeamOutlined, color: 'colorTextSecondary' },
+  committee_reinstated: { icon: TeamOutlined, color: 'colorPrimary' },
   access_changed: { icon: KeyOutlined, color: 'colorTextSecondary' },
 }
 

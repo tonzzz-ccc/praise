@@ -114,6 +114,9 @@ starting data, safe to re-run), `backup-db` (mysqldump into `backend/backups/`),
 - A member is automatically **relieved** if they or their section is nominated
   (`relieveNominatedMembers`), and **reinstated** if that nomination is disqualified
   (`reinstateNominatedMembers`). Both are final rules, not provisional.
+- A relieved member can be **reinstated by hand** (Reinstate on the Committee page,
+  `reinstateMember` in `services/committee.js`; approved 2026-12-02). The server refuses it while
+  they or their section are still in a live nomination.
 
 ### Screening (`services/screening.js`)
 - Official rating matrix: each criterion rated **0–4**, weights **20 / 30 / 30 / 20**. Weights

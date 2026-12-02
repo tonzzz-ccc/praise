@@ -156,6 +156,12 @@ router.post('/committee/:id/relieve', requirePermission('committee.manage'), asy
   res.json(member)
 })
 
+router.post('/committee/:id/reinstate', requirePermission('committee.manage'), async (req, res) => {
+  const member = await committee.reinstateMember(req.params.id)
+  void notifications.committeeMemberReinstated(member, req.user)
+  res.json(member)
+})
+
 router.delete('/committee/:id', requirePermission('committee.manage'), async (req, res) => {
   await committee.removeMember(req.params.id)
   res.status(204).end()

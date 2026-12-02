@@ -89,6 +89,21 @@ async function relieveMember(id, body) {
   return getMember(id)
 }
 
+// Undoes a relief (e.g. one made by mistake). Refused while the member, or their section, is
+// still in a live nomination this cycle, since a nominee cannot sit on the committee. Screening
+// already done by the rest of the committee is kept; the member takes part from here on.
+async function reinstateMember(id) {
+  const member = await getMember(id)
+  if (member.status !== 'relieved') throw new HttpError(409, 'This member is not relieved.')
+  await assertNotNominated(member.cycle_id, member.employee_id)
+
+  await db.query(
+    "UPDATE praise_committee_members SET status = 'active', relieved_reason = NULL, relieved_at = NULL WHERE id = ? AND status = 'relieved'",
+    [id],
+  )
+  return getMember(id)
+}
+
 // For correcting a mistaken entry. A relieved member stays, as the record of the relief.
 async function removeMember(id) {
   const member = await getMember(id)
@@ -104,4 +119,4 @@ async function removeMember(id) {
   }
 }
 
-module.exports = { SEATS, addMember, listMembers, relieveMember, removeMember }
+module.exports = { SEATS, addMember, listMembers, reinstateMember, relieveMember, removeMember }

@@ -149,6 +149,7 @@ export const disqualifyNomination = (id, data) => sendJson('POST', `/nominations
 export const listCommittee = (cycleId) => request(`/committee?cycle_id=${cycleId}`)
 export const addCommitteeMember = (data) => sendJson('POST', '/committee', data)
 export const relieveCommitteeMember = (id, reason) => sendJson('POST', `/committee/${id}/relieve`, { reason })
+export const reinstateCommitteeMember = (id) => sendJson('POST', `/committee/${id}/reinstate`)
 export const removeCommitteeMember = (id) => request(`/committee/${id}`, { method: 'DELETE' })
 
 export const getScreening = (cycleId) => request(`/screening?cycle_id=${cycleId}`)

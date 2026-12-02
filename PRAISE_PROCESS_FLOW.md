@@ -117,7 +117,9 @@ Role permissions are seeded by `backend/scripts/accessSeed.js` and can be change
    - not selected -> status: not_selected
    Conflict rule: if a Committee member, or their section, is nominated, they are automatically
    relieved (status = relieved) and the rest of the committee proceeds without them. If that
-   nomination is later disqualified, they are reinstated (final rule).
+   nomination is later disqualified, they are reinstated (final rule). A relieved member can also
+   be reinstated by hand on the Committee page (Reinstate), but not while they or their section are
+   still in a live nomination.
         |
         v
 7. ENDORSE TO CHIEF OF HOSPITAL (status: endorsed)
@@ -218,7 +220,7 @@ Business rules enforced in application code (`backend/services/`): eligibility c
 | Award Categories | Done. Add/edit (no delete), system-generated code. Deactivating hides a category everywhere and keeps its records; only the Secretariat and Admin see and reactivate inactive ones |
 | Nominations list and Nomination form | Done. Live eligibility panel, documents per criterion, nominators can delete their own drafts |
 | Validation | Done. Document checklist, validate or disqualify with reason. Nobody reviews a nomination they are the nominee, nominator or a group member of |
-| Committee | Done. Roster per cycle (1 Chairperson, 3 Secretariat, 5 Members, no alternates), relieve with a reason, remove a mistaken entry |
+| Committee | Done. Roster per cycle (1 Chairperson, 3 Secretariat, 5 Members, no alternates), relieve with a reason, reinstate, remove a mistaken entry |
 | Screening | Done. 0-4 rating matrix, results for the Secretariat, finalize per award/level |
 | Endorsement | Done |
 | COH Approval | Done. One winner per award, COH Choice section and employee |
