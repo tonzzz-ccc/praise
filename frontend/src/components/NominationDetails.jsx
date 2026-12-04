@@ -2,7 +2,8 @@ import { useCallback } from 'react'
 import { Alert, Descriptions, Drawer, Flex, Spin, Tag, Typography } from 'antd'
 import { useResponsiveDrawerSize } from '../hooks/useResponsiveDrawerSize'
 import { useApi } from '../hooks/useApi'
-import { documentUrl, getNomination } from '../services/api'
+import { getNomination } from '../services/api'
+import { DocumentLink } from './DocumentPreview'
 import { formatDate } from '../utils/format'
 import {
   disqualificationReasonLabels,
@@ -136,7 +137,7 @@ export function NominationSummary({ nomination, showDocuments = true }) {
                 <ul>
                   {group.documents.map((document) => (
                     <li key={document.id}>
-                      <a href={documentUrl(document.id)}>{document.file_name}</a>
+                      <DocumentLink document={document} />
                     </li>
                   ))}
                 </ul>

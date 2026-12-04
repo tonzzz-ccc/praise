@@ -168,8 +168,9 @@ export const listCohChoiceCandidates = () => request('/coh/choice-candidates')
 export const saveCohChoice = (data) => sendJson('POST', '/coh/choices', data)
 
 // Plain links cannot send headers, so the tab's token goes in the query string.
-export const documentUrl = (documentId) =>
-  `${API_BASE}/api/documents/${documentId}/file?token=${encodeURIComponent(getToken() ?? '')}`
+// { inline: true } asks for a PDF or picture to be shown in the page instead of downloaded.
+export const documentUrl = (documentId, { inline = false } = {}) =>
+  `${API_BASE}/api/documents/${documentId}/file?token=${encodeURIComponent(getToken() ?? '')}${inline ? '&inline=1' : ''}`
 
 // The signed-in user's EMIS profile picture. The version (me.photo_version) changes when the
 // picture is changed in EMIS, so the browser fetches the new one.

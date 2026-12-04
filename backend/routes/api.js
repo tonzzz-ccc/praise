@@ -22,13 +22,13 @@ const router = express.Router()
 
 const ALLOWED_UPLOAD_TYPES = [
   'application/pdf',
-  'application/msword',
-  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
   'application/vnd.ms-excel',
   'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
   'image/jpeg',
   'image/png',
 ]
+
+const INLINE_VIEW_TYPES = ['application/pdf', 'image/jpeg', 'image/png']
 
 fs.mkdirSync(nominations.UPLOAD_DIR, { recursive: true })
 
@@ -40,7 +40,7 @@ const upload = multer({
   limits: { fileSize: 15 * 1024 * 1024 },
   fileFilter: (req, file, done) => {
     if (ALLOWED_UPLOAD_TYPES.includes(file.mimetype)) return done(null, true)
-    return done(new nominations.HttpError(400, 'Attach PDF, Word, Excel, JPG or PNG files only.'))
+    return done(new nominations.HttpError(400, 'Attach PDF, Excel, JPG or PNG files only.'))
   },
 })
 
@@ -323,6 +323,15 @@ router.post('/nominations/:id/disqualify', requirePermission('validation.review'
 
 router.get('/documents/:id/file', requirePermission('nominations', 'validation', 'coh_approval'), async (req, res) => {
   const document = await nominations.getDocumentFor(req.params.id, req.user)
+  // ?inline=1 shows a PDF or picture in the page's viewer; every other type is always downloaded.
+  if (req.query.inline === '1' && INLINE_VIEW_TYPES.includes(document.mime_type)) {
+    res.set({
+      'Content-Type': document.mime_type,
+      'Content-Disposition': `inline; filename*=UTF-8''${encodeURIComponent(document.file_name)}`,
+      'X-Content-Type-Options': 'nosniff',
+    })
+    return res.sendFile(document.full_path)
+  }
   res.download(document.full_path, document.file_name)
 })
 

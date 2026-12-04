@@ -2,11 +2,11 @@ import { useCallback, useState } from 'react'
 import { Alert, Button, Checkbox, Drawer, Flex, Form, Input, Modal, Popconfirm, Select, Spin, Table, Typography } from 'antd'
 import { useResponsiveDrawerSize } from '../hooks/useResponsiveDrawerSize'
 import { NominationSummary } from './NominationDetails'
+import { DocumentLink } from './DocumentPreview'
 import { useAccess } from '../hooks/useAccess'
 import { useApi } from '../hooks/useApi'
 import {
   disqualifyNomination,
-  documentUrl,
   getNomination,
   reviewDocument,
   validateNomination,
@@ -148,7 +148,7 @@ function Review({ id, onDecided }) {
       key: 'document',
       render: (_, document) => (
         <>
-          <a href={documentUrl(document.id)}>{document.file_name}</a>
+          <DocumentLink document={document} />
           <br />
           <Typography.Text type="secondary">{criterionLabel(document.criterion)}</Typography.Text>
         </>

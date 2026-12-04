@@ -55,15 +55,13 @@ const searchByLabel = { optionFilterProp: 'label' }
 
 // Supporting documents: same types and size the backend accepts.
 const MAX_FILE_MB = 15
-const ACCEPT_ATTR = '.pdf,.doc,.docx,.jpg,.jpeg,.png'
+const ACCEPT_ATTR = '.pdf,.jpg,.jpeg,.png'
 const ACCEPTED_MIME = [
   'application/pdf',
-  'application/msword',
-  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
   'image/jpeg',
   'image/png',
 ]
-const ACCEPTED_EXT = /\.(pdf|docx?|jpe?g|png)$/i
+const ACCEPTED_EXT = /\.(pdf|jpe?g|png)$/i
 
 function formatBytes(size) {
   if (!size && size !== 0) return ''
@@ -169,7 +167,7 @@ function NominationFields({ draft, categories: activeList, cycles, employees, se
     const typeOk = ACCEPTED_MIME.includes(file.type) || ACCEPTED_EXT.test(file.name)
     const sizeOk = file.size <= MAX_FILE_MB * 1024 * 1024
     if (!typeOk) {
-      messageApi.error(`${file.name}: only PDF, Word, JPG or PNG files can be attached.`)
+      messageApi.error(`${file.name}: only PDF, JPG or PNG files can be attached.`)
       return Upload.LIST_IGNORE
     }
     if (!sizeOk) {
@@ -596,7 +594,7 @@ function NominationFields({ draft, categories: activeList, cycles, employees, se
                             {...(showDocumentErrors && files.length === 0
                               ? { validateStatus: 'error', help: 'Attach at least one supporting document.' }
                               : {})}
-                            extra={`PDF, Word, JPG or PNG, up to ${MAX_FILE_MB} MB each. One required to submit.`}
+                            extra={`PDF, JPG or PNG, up to ${MAX_FILE_MB} MB each. One required to submit.`}
                           >
                             <Upload.Dragger
                               multiple
