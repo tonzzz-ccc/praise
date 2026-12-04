@@ -265,4 +265,4 @@ async function getReport(cycleId) {
   }
 }
 
-module.exports = { getRecords, getReport, recordRelease }
+module.exports = { getRecords, getReport, listAwardees, recordRelease }

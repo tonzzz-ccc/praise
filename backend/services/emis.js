@@ -77,6 +77,11 @@ async function listSections() {
   return rows
 }
 
+async function listDivisions() {
+  const [rows] = await db.query('SELECT id, name FROM reference_divisions ORDER BY name')
+  return rows
+}
+
 // The nominee's immediate supervisor(s), from the heads EMIS records for sections and divisions:
 // - an employee: the head of their section; if they head it themselves (or have no section), the
 //   head of their division
@@ -178,5 +183,6 @@ module.exports = {
   getPdsRecords,
   listActiveEmployees,
   listAllEmployees,
+  listDivisions,
   listSections,
 }

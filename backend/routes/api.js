@@ -8,6 +8,7 @@ const access = require('../services/access')
 const auth = require('../services/auth')
 const awarding = require('../services/awarding')
 const committee = require('../services/committee')
+const dashboard = require('../services/dashboard')
 const { listActiveEmployees, listAllEmployees, listSections } = require('../services/emis')
 const nominations = require('../services/nominations')
 const notifications = require('../services/notifications')
@@ -225,8 +226,9 @@ router.post('/coh/choices', requirePermission('coh_approval.decide'), async (req
   res.status(201).json(result)
 })
 
-router.get('/dashboard/nominees-per-category', requirePermission('dashboard'), async (req, res) => {
-  res.json(await nominations.countNomineesPerCategory())
+// Dashboard. The service adds the Secretariat-only panels when the user has validation access.
+router.get('/dashboard', requirePermission('dashboard'), async (req, res) => {
+  res.json(await dashboard.getDashboard(req.user))
 })
 
 // Records: every awardee of a cycle with their plaque and grant releases, and every nomination.

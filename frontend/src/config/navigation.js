@@ -19,7 +19,7 @@ export const navigation = [
   {
     key: 'overview',
     label: 'Overview',
-    items: [{ key: 'dashboard', path: '/dashboard', label: 'Dashboard', icon: AppstoreOutlined, description: 'Home page with the current cycle and nominee counts per award category.' }],
+    items: [{ key: 'dashboard', path: '/dashboard', label: 'Dashboard', icon: AppstoreOutlined, description: 'Home page with the current cycle, nominee counts per award and the Hall of Fame.' }],
   },
   {
     key: 'awards',

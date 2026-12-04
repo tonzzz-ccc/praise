@@ -17,14 +17,21 @@
   position: relative;
   overflow: hidden;
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px 24px;
-  padding: 22px 28px 26px;
+  flex-direction: column;
+  gap: 20px;
+  padding: 24px 28px;
+  border-bottom: 4px solid #34d399;
   border-radius: 16px;
   background: linear-gradient(120deg, #064e3b, #047857);
   color: #fff;
+}
+
+.dash-hero-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px 24px;
 }
 
 .dash-hero-text {
@@ -95,18 +102,88 @@
   color: #064e3b !important;
 }
 
-.dash-hero-track {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 4px;
-  background: rgba(255, 255, 255, 0.15);
+/* ---- Cycle stages ---- */
+.dash-steps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  width: 100%;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
 }
 
-.dash-hero-track div {
-  height: 100%;
-  background: #6ee7b7;
+.dash-step-marker {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.dash-step-dot {
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 50%;
+  color: rgba(255, 255, 255, 0.75);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.dash-step-line {
+  flex: 1;
+  height: 2px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.dash-step-label {
+  color: rgba(255, 255, 255, 0.7);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.dash-step-when {
+  margin-top: 2px;
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 12.5px;
+}
+
+.dash-step.is-done .dash-step-dot {
+  border-color: #34d399;
+  background: #34d399;
+  color: #064e3b;
+}
+
+.dash-step.is-done .dash-step-line {
+  background: #34d399;
+}
+
+.dash-step.is-current .dash-step-dot {
+  border: 0;
+  background: #fff;
+  color: #065f46;
+  box-shadow: 0 0 0 5px rgba(255, 255, 255, 0.18);
+}
+
+.dash-step.is-done .dash-step-label,
+.dash-step.is-current .dash-step-label {
+  color: #fff;
+}
+
+@media (max-width: 767px) {
+  .dash-steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 18px;
+  }
+
+  .dash-step:nth-child(2) .dash-step-line {
+    display: none;
+  }
 }
 
 /* ---- Summary tiles ---- */
@@ -139,6 +216,52 @@
 .dash-stat.tone-blue {
   --tone: #2563eb;
   --tone-bg: #eff6ff;
+}
+
+.dash-stat.tone-orange {
+  --tone: #ea580c;
+  --tone-bg: #fff7ed;
+}
+
+[data-theme='dark'] .dash-stat {
+  --tone-bg: rgba(16, 185, 129, 0.12);
+}
+
+[data-theme='dark'] .dash-stat.tone-amber {
+  --tone: #fbbf24;
+  --tone-bg: rgba(251, 191, 36, 0.12);
+}
+
+[data-theme='dark'] .dash-stat.tone-blue {
+  --tone: #60a5fa;
+  --tone-bg: rgba(96, 165, 250, 0.12);
+}
+
+[data-theme='dark'] .dash-stat.tone-orange {
+  --tone: #fb923c;
+  --tone-bg: rgba(251, 146, 60, 0.12);
+}
+
+.dash-stat-note > div + * {
+  margin-top: 8px;
+}
+
+.dash-stat-link {
+  display: inline-block;
+  font-weight: 500;
+}
+
+.dash-trend {
+  color: var(--p-muted);
+  font-weight: 500;
+}
+
+.dash-trend.is-up {
+  color: var(--p-green-text-2);
+}
+
+.dash-trend.is-down {
+  color: #dc2626;
 }
 
 .dash-stat-text {
@@ -195,6 +318,7 @@
 
 /* ---- Nominees per award ---- */
 .dash-panel {
+  height: 100%;
   border: 1px solid var(--p-border);
   border-radius: 16px;
   background: var(--p-surface);
@@ -222,6 +346,53 @@
   font-size: 17px;
 }
 
+/* Tinted icon colours shared by panel headers and the activity feed. */
+.tone-blue {
+  --tint: #eff6ff;
+  --ink: #2563eb;
+}
+
+.tone-amber {
+  --tint: #fffbeb;
+  --ink: #d97706;
+}
+
+.tone-orange {
+  --tint: #fff7ed;
+  --ink: #ea580c;
+}
+
+.tone-purple {
+  --tint: #f5f3ff;
+  --ink: #7c3aed;
+}
+
+[data-theme='dark'] .tone-blue {
+  --tint: rgba(96, 165, 250, 0.14);
+  --ink: #60a5fa;
+}
+
+[data-theme='dark'] .tone-amber {
+  --tint: rgba(251, 191, 36, 0.14);
+  --ink: #fbbf24;
+}
+
+[data-theme='dark'] .tone-orange {
+  --tint: rgba(251, 146, 60, 0.14);
+  --ink: #fb923c;
+}
+
+[data-theme='dark'] .tone-purple {
+  --tint: rgba(167, 139, 250, 0.14);
+  --ink: #a78bfa;
+}
+
+.dash-panel-icon:is(.tone-blue, .tone-amber, .tone-orange, .tone-purple),
+.dash-activity-icon:is(.tone-blue, .tone-amber, .tone-orange, .tone-purple) {
+  background: var(--tint);
+  color: var(--ink);
+}
+
 .dash-panel-title {
   margin: 0;
   color: var(--p-text);
@@ -244,7 +415,7 @@
 /* Two columns of awards on wide screens, one on narrow ones. */
 .dash-awards {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(420px, 100%), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
   gap: 4px 32px;
   margin: 0;
   padding: 12px 22px 18px;
@@ -341,4 +512,245 @@
   .dash-hero-title {
     font-size: 18px;
   }
+}
+
+/* ---- Nomination status donut ---- */
+.dash-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 20px 28px;
+  padding: 20px 22px;
+}
+
+.dash-donut {
+  flex-shrink: 0;
+  width: 150px;
+  height: 150px;
+}
+
+.dash-donut circle {
+  fill: none;
+  stroke-width: 14;
+}
+
+.dash-donut-bg {
+  stroke: var(--p-fill);
+}
+
+.dash-donut-total {
+  fill: var(--p-text);
+  font-size: 22px;
+  font-weight: 700;
+  text-anchor: middle;
+}
+
+.dash-donut-caption {
+  fill: var(--p-muted);
+  font-size: 9px;
+  text-anchor: middle;
+}
+
+.dash-legend {
+  flex: 1;
+  min-width: 180px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dash-legend li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 0;
+  color: var(--p-text);
+}
+
+.dash-legend li.is-empty {
+  color: var(--p-faint);
+}
+
+.dash-legend-dot {
+  flex-shrink: 0;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+
+.dash-legend-label {
+  flex: 1;
+}
+
+.dash-legend-count {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.dash-legend-pct {
+  width: 40px;
+  color: var(--p-faint);
+  font-size: 12.5px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- Nominees by division ---- */
+.dash-divisions {
+  margin: 0;
+  padding: 14px 22px 18px;
+  list-style: none;
+}
+
+.dash-divisions li {
+  display: grid;
+  grid-template-columns: minmax(110px, 34%) 1fr 28px;
+  align-items: center;
+  gap: 16px;
+  padding: 9px 0;
+}
+
+.dash-division-name {
+  overflow: hidden;
+  color: var(--p-text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dash-division-track {
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--p-fill);
+}
+
+.dash-division-track span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: #2563eb;
+}
+
+.dash-division-count {
+  color: var(--p-text);
+  font-weight: 600;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.dash-divisions li.is-empty .dash-division-name,
+.dash-divisions li.is-empty .dash-division-count {
+  color: var(--p-faint);
+}
+
+/* ---- Recent activity ---- */
+.dash-activity {
+  margin: 0;
+  padding: 14px 22px 18px;
+  list-style: none;
+}
+
+.dash-activity li {
+  position: relative;
+  display: flex;
+  gap: 14px;
+  padding: 8px 0;
+}
+
+/* The thin line joining one event to the next. */
+.dash-activity li:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  left: 15px;
+  top: 44px;
+  bottom: -6px;
+  width: 1px;
+  background: var(--p-line-2);
+}
+
+.dash-activity-icon {
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--p-green-tint);
+  color: var(--p-green-text);
+  font-size: 14px;
+}
+
+.dash-activity-text {
+  color: var(--p-text);
+}
+
+.dash-activity-time {
+  margin-top: 2px;
+  color: var(--p-faint);
+  font-size: 12.5px;
+}
+
+/* ---- Hall of Fame ---- */
+.dash-fame {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 16px;
+  padding: 20px 22px 22px;
+}
+
+.dash-fame-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 24px 16px 20px;
+  border: 1px solid var(--p-line-2);
+  border-radius: 14px;
+  background: linear-gradient(180deg, var(--p-subtle-green), var(--p-surface) 60%);
+  text-align: center;
+}
+
+.dash-fame-trophy {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  color: #f59e0b;
+  font-size: 16px;
+}
+
+.dash-fame-avatar {
+  width: 60px;
+  height: 60px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 14px;
+  border-radius: 50%;
+  background: #065f46;
+  color: #fff;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.dash-fame-name {
+  color: var(--p-text);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.dash-fame-unit {
+  margin: 2px 0 12px;
+  color: var(--p-muted);
+  font-size: 13px;
+}
+
+.dash-fame-award {
+  margin-top: auto;
+  padding: 3px 12px;
+  border-radius: 999px;
+  background: var(--p-green-tint);
+  color: var(--p-green-text);
+  font-size: 12.5px;
+  font-weight: 600;
 }

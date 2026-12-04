@@ -901,26 +901,12 @@ async function disqualifyNomination(nominationId, body, actor) {
 
 // Nominees per award in the open cycle, for the dashboard. Drafts are not counted yet,
 // and disqualified nominations no longer count. Dangal levels count under one award.
-async function countNomineesPerCategory() {
-  const [[cycle]] = await db.query("SELECT * FROM praise_award_cycles WHERE status = 'open' ORDER BY period_start DESC LIMIT 1")
-  if (!cycle) return { cycle: null, categories: [] }
-
-  const [rows] = await db.query(
-    `SELECT c.id, c.name, COUNT(n.id) AS total FROM praise_award_categories c
-     LEFT JOIN praise_nominations n ON n.category_id = c.id AND n.cycle_id = ? AND n.status NOT IN ('draft', 'disqualified', 'closed')
-     WHERE c.is_active = 1 GROUP BY c.id, c.name ORDER BY c.id`,
-    [cycle.id],
-  )
-  return { cycle: { id: cycle.id, name: cycle.name }, categories: rows.map((row) => ({ ...row, total: Number(row.total) })) }
-}
-
 module.exports = {
   CRITERIA_KEYS,
   addNames,
   getNominationRow,
   isOwnNomination,
   loadLookups,
-  countNomineesPerCategory,
   HttpError,
   UPLOAD_DIR,
   addDocument,
