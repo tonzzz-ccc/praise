@@ -94,7 +94,7 @@ function DisqualifyModal({ open, onCancel, onConfirm }) {
 function Review({ id, onDecided }) {
   const { can } = useAccess()
   const load = useCallback(() => getNomination(id), [id])
-  const { data: nomination, error: loadError, reload } = useApi(load)
+  const { data: nomination, error: loadError, reload } = useApi(load, { live: ['nominations'] })
   const [actionError, setActionError] = useState(null)
   const [isDisqualifying, setIsDisqualifying] = useState(false)
   const [isValidating, setIsValidating] = useState(false)

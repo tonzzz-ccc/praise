@@ -1,9 +1,16 @@
 import { useCallback, useEffect, useState } from 'react'
+import { useLiveRefresh } from './useLiveRefresh'
 
 // Runs load when it changes. Pass a function from useCallback, or one defined outside the component.
-export function useApi(load) {
-  const [version, setVersion] = useState(0)
+//
+// Options:
+// - live: topics this data depends on (e.g. ['nominations', 'awarding']). When someone else changes
+//   that data the hook reloads it quietly: the old data stays on screen and `loading` stays false.
+//   Leave it out for data PRAISE never changes (EMIS employees) or a form being edited.
+export function useApi(load, { live } = {}) {
+  const [request, setRequest] = useState({ version: 0, quiet: false })
   const [result, setResult] = useState({ data: null, error: null, load: null, version: -1 })
+  const { version } = request
 
   useEffect(() => {
     let isCurrent = true
@@ -16,12 +23,16 @@ export function useApi(load) {
     }
   }, [load, version])
 
-  const reload = useCallback(() => setVersion((current) => current + 1), [])
+  const reload = useCallback(() => setRequest((current) => ({ version: current.version + 1, quiet: false })), [])
+  const refresh = useCallback(() => setRequest((current) => ({ version: current.version + 1, quiet: true })), [])
+
+  useLiveRefresh(live, refresh)
 
   return {
     data: result.data,
     error: result.error,
-    loading: result.load !== load || result.version !== version,
+    loading: result.load !== load || (result.version !== version && !request.quiet),
     reload,
+    refresh,
   }
 }

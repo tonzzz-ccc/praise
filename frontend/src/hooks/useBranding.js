@@ -1,5 +1,6 @@
 import { useEffect, useSyncExternalStore } from 'react'
 import { getBranding, logoUrl } from '../services/api'
+import { useLiveRefresh } from './useLiveRefresh'
 
 // Branding shared with EMIS (Settings > System Settings). Loaded once per page load and shared,
 // so the sidebar and login page update as soon as Settings saves a change.
@@ -13,6 +14,7 @@ export const brandingDefaults = {
   },
 }
 
+const LIVE_TOPICS = ['settings']
 const EMPTY = { logos: {}, texts: {} }
 let branding = null
 let loading = null
@@ -28,6 +30,12 @@ function load() {
   return loading
 }
 
+// Loads it again when Settings is saved in another tab or by another person.
+function reload() {
+  loading = getBranding().then(setBranding, () => {})
+  return loading
+}
+
 const subscribe = (listener) => {
   listeners.add(listener)
   return () => listeners.delete(listener)
@@ -38,6 +46,7 @@ export function useBranding() {
   useEffect(() => {
     load()
   }, [])
+  useLiveRefresh(LIVE_TOPICS, reload)
   return useSyncExternalStore(subscribe, () => branding)
 }
 

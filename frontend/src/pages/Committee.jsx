@@ -219,10 +219,10 @@ export default function Committee() {
   const [actionError, setActionError] = useState(null)
   const [search, setSearch] = useState('')
 
-  const { data: cycles } = useApi(listCycles)
+  const { data: cycles } = useApi(listCycles, { live: ['cycles'] })
   const cycleId = chosenCycleId ?? (cycles?.find((cycle) => cycle.status === 'open') ?? cycles?.[0])?.id
   const load = useCallback(() => (cycleId ? listCommittee(cycleId) : Promise.resolve([])), [cycleId])
-  const { data: members, error, loading, reload } = useApi(load)
+  const { data: members, error, loading, reload } = useApi(load, { live: ['committee'] })
 
   async function remove(id) {
     setActionError(null)

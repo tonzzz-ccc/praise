@@ -1,6 +1,11 @@
-// Live notification updates over a WebSocket at /api/ws. The notification rows stay the record
-// (services/notifications.js); this only tells a signed-in user's open tabs that their unread count
-// changed, so the bell updates at once instead of waiting for the next check.
+// Live updates over a WebSocket at /api/ws, shared by the whole app. Two kinds of message:
+// - { type: 'unread', count }: this user's unread notification count changed (the bell).
+// - { type: 'changed', topics }: data of these kinds was changed by someone (see changeTopics in
+//   routes/api.js). Open pages showing that data reload it through the normal, permission-checked
+//   API. The message carries only topic names, never data, so it reveals nothing a user may not see.
+//
+// Each browser tab sends a random tab id (?tab= on the socket URL, X-Praise-Tab on API calls), so the
+// tab that made a change is not told about it again: it already reloads after its own save.
 //
 // The browser cannot set an Authorization header on a WebSocket, so it sends its sign-in token as
 // the second subprotocol: new WebSocket(url, ['praise', token]). The server answers with 'praise'.
@@ -23,6 +28,11 @@ async function unreadCount(userId) {
     userId,
   ])
   return Number(unread)
+}
+
+// Tab ids are short random strings made by the browser; anything else is ignored.
+function cleanTabId(value) {
+  return typeof value === 'string' && /^[A-Za-z0-9_-]{8,64}$/.test(value) ? value : null
 }
 
 function send(socket, payload) {
@@ -55,6 +65,15 @@ async function pushUnread(userIds) {
   )
 }
 
+// Tells every connected tab that data of these topics changed, except the tab that changed it.
+function broadcastChange(topics, fromTab) {
+  if (!topics?.length) return
+  const payload = { type: 'changed', topics }
+  for (const sockets of clients.values()) {
+    for (const socket of sockets) if (!fromTab || socket.tabId !== fromTab) send(socket, payload)
+  }
+}
+
 // Closes the live connections opened with this sign-in token (used on sign-out).
 function closeSession(token) {
   if (!token) return
@@ -76,7 +95,7 @@ function attach(server) {
   })
 
   server.on('upgrade', async (req, socket, head) => {
-    const { pathname } = new URL(req.url, 'http://localhost')
+    const { pathname, searchParams } = new URL(req.url, 'http://localhost')
     if (pathname !== PATH) return reject(socket, 404, 'Not Found')
 
     const offered = (req.headers['sec-websocket-protocol'] ?? '').split(',').map((value) => value.trim())
@@ -92,6 +111,7 @@ function attach(server) {
     wss.handleUpgrade(req, socket, head, (ws) => {
       ws.userId = user.id
       ws.token = token
+      ws.tabId = cleanTabId(searchParams.get('tab'))
       ws.isAlive = true
       ws.beats = 0
       ws.on('pong', () => {
@@ -129,4 +149,4 @@ function attach(server) {
   return wss
 }
 
-module.exports = { attach, closeSession, pushUnread }
+module.exports = { attach, broadcastChange, cleanTabId, closeSession, pushUnread }

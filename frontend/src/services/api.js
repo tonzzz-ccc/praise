@@ -56,11 +56,16 @@ class ApiError extends Error {
   }
 }
 
+// A random id for this browser tab, sent with every API call and on the live socket, so the server
+// does not echo this tab's own changes back to it (services/realtime.js). getRandomValues works on
+// plain http too, unlike crypto.randomUUID, which matters on the LAN.
+const TAB_ID = Array.from(crypto.getRandomValues(new Uint8Array(12)), (byte) => byte.toString(16).padStart(2, '0')).join('')
+
 async function request(path, options) {
   let response
   try {
     const token = getToken()
-    const headers = { ...options?.headers, ...(token ? { Authorization: `Bearer ${token}` } : {}) }
+    const headers = { ...options?.headers, 'X-Praise-Tab': TAB_ID, ...(token ? { Authorization: `Bearer ${token}` } : {}) }
     response = await fetch(`${API_BASE}/api${path}`, { ...options, headers })
   } catch {
     throw new ApiError(0, SERVER_DOWN)
@@ -205,12 +210,14 @@ export const deleteNotification = (id) => request(`/notifications/${id}`, { meth
 
 // Opens the live-notification WebSocket for the signed-in tab, or returns null when signed out.
 // The token goes as the second subprotocol, since a WebSocket cannot carry an Authorization header.
-export function openNotificationSocket() {
+// The live-update socket (one per tab, managed by services/realtime.js). Returns null when signed out.
+export function openLiveSocket() {
   const token = getToken()
   if (!token) return null
   const base = new URL(API_BASE || window.location.origin)
   base.protocol = base.protocol === 'https:' ? 'wss:' : 'ws:'
   base.pathname = '/api/ws'
+  base.search = `?tab=${TAB_ID}`
   return new WebSocket(base.href, ['praise', token])
 }
 

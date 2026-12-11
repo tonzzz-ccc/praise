@@ -26,7 +26,7 @@ export default function Validation() {
   const [selectedId, setSelectedId] = useState(null)
   const [search, setSearch] = useState('')
   const [award, setAward] = useState()
-  const { data: nominations, error, loading, reload } = useApi(listNominations)
+  const { data: nominations, error, loading, reload } = useApi(listNominations, { live: ['nominations'] })
 
   // Search and the award filter apply first, so each tab's count matches what it would show.
   const query = search.trim().toLowerCase()

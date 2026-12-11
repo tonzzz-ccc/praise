@@ -89,6 +89,39 @@ router.post('/auth/logout', async (req, res) => {
 
 router.use(requireLogin)
 
+// Live updates for the whole app: after a successful change, every other open tab is told which kinds
+// of data changed (services/realtime.js), and pages showing that data reload it. The topics listed for
+// each path include the knock-on effects (validating a nomination can relieve a committee member,
+// endorsing moves nominations on, and so on). Notifications have their own push (the bell).
+const CHANGE_TOPICS = {
+  categories: ['categories'],
+  cycles: ['cycles'],
+  nominations: ['nominations', 'committee', 'screening'],
+  committee: ['committee', 'screening'],
+  screening: ['screening', 'nominations', 'awarding'],
+  endorsement: ['awarding', 'nominations', 'screening'],
+  coh: ['awarding', 'nominations'],
+  records: ['awarding'],
+  'system-settings': ['settings'],
+  access: ['access'],
+}
+
+function changeTopics(req) {
+  if (!['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) return null
+  return CHANGE_TOPICS[req.path.split('/')[1]] ?? null
+}
+
+router.use((req, res, next) => {
+  const topics = changeTopics(req)
+  if (topics) {
+    const fromTab = realtime.cleanTabId(req.get('X-Praise-Tab'))
+    res.on('finish', () => {
+      if (res.statusCode < 400) realtime.broadcastChange(topics, fromTab)
+    })
+  }
+  next()
+})
+
 router.get('/auth/me', (req, res) => {
   res.json(req.user)
 })

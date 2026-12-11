@@ -10,7 +10,7 @@ See also `CLAUDE.md` (rules for developers and AI assistants) and `backend/MIGRA
 
 - Frontend: React + Vite (JavaScript), Ant Design (antd v6), @ant-design/icons, react-router-dom. No Tailwind.
 - Frontend lives in `frontend/`. Structure: `src/layouts`, `src/pages`, `src/components`, `src/services` (API calls), `src/hooks`, `src/utils`, `src/config/navigation.js` (menu and permissions).
-- Backend lives in `backend/`: Node, Express and mysql2. API style: REST, JSON under `/api`. Start it with `npm run dev`; `npm run setup-db` creates or updates the PRAISE tables. Live notifications use a WebSocket at `/api/ws`.
+- Backend lives in `backend/`: Node, Express and mysql2. API style: REST, JSON under `/api`. Start it with `npm run dev`; `npm run setup-db` creates or updates the PRAISE tables. Live updates use a WebSocket at `/api/ws`: the notification bell, and every open page reloads its data when someone else changes it.
 - Database: MySQL, one database (`DB_NAME`, normally `emis`). PRAISE keeps its own tables in it with a `praise_` prefix (`backend/sql/praise_schema.sql`), linked to the EMIS tables by foreign keys. Employees, sections, positions, personal data sheets and IPCR forms are EMIS tables, which PRAISE only reads and never writes. No mock data.
 - The old, separate `praise` database is kept untouched as the rollback source for the merge. Do not drop it.
 - Runs on a server inside the center's LAN only; it is not exposed to the internet.
@@ -228,6 +228,7 @@ Business rules enforced in application code (`backend/services/`): eligibility c
 | Reports | Done. Print and Excel export |
 | System Settings | Done. Cycles, branding (texts and logos), Access Management with "Preview as" |
 | Notifications | Done. In-app bell with live updates over WebSocket |
+| Live updates | Done. Every page refreshes by itself when another user changes its data (WebSocket) |
 | Employees page | Deferred to a future update |
 | Awarding/ceremony program page | Deferred, maybe later |
 | Loyalty Incentive and other incentives | Phase 2, not built |

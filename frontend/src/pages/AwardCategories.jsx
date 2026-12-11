@@ -146,7 +146,7 @@ function AwardCard({ category, loading, canEdit, canManageInactive, onActiveChan
 
 export default function AwardCategories() {
   const { can } = useAccess()
-  const { data: categories, error: loadError, loading, reload } = useApi(listCategoriesWithInactive)
+  const { data: categories, error: loadError, loading, reload } = useApi(listCategoriesWithInactive, { live: ['categories'] })
   const [saveError, setSaveError] = useState(null)
   const [isAdding, setIsAdding] = useState(false)
   const [editing, setEditing] = useState(null)

@@ -85,9 +85,9 @@ export default function CohApproval() {
   const [actionError, setActionError] = useState(null)
 
   const load = useCallback(() => (cycleId ? getCohApproval(cycleId) : Promise.resolve(null)), [cycleId])
-  const { data, error, loading, reload } = useApi(load)
+  const { data, error, loading, reload } = useApi(load, { live: ['awarding', 'nominations'] })
   const loadCandidates = useCallback(() => (canDecide ? listCohChoiceCandidates() : Promise.resolve(null)), [canDecide])
-  const { data: candidates } = useApi(loadCandidates)
+  const { data: candidates } = useApi(loadCandidates, { live: ['awarding'] })
 
   function confirmAction({ title, content, okText, action }) {
     modal.confirm({

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { AccessContext } from '../hooks/useAccess'
 import { useApi } from '../hooks/useApi'
+import { useLiveRefresh } from '../hooks/useLiveRefresh'
 import { getAccess, getMe, login, logout, setSessionExpiredHandler } from '../services/api'
 import { hasPermission, permissionsForPreview, signedInPermissions } from '../utils/access'
 
@@ -45,10 +46,15 @@ export default function AccessProvider({ children }) {
     return () => setSessionExpiredHandler(null)
   }, [])
 
+  // When an admin changes access, signed-in people get their new permissions without reloading.
+  // A failed check keeps the current session; the next API call will notice a real sign-out.
+  const refreshPermissions = useCallback(() => loadSession().then((next) => next.status !== 'error' && setSession(next)), [])
+  useLiveRefresh(session.status === 'in' ? ['access'] : null, refreshPermissions)
+
   const realPermissions = useMemo(() => signedInPermissions(session.me), [session.me])
   const canManageAccess = hasPermission(realPermissions, 'access_management')
   const loadAccess = useCallback(() => (canManageAccess ? getAccess() : Promise.resolve(null)), [canManageAccess])
-  const { data: access, error, reload: reloadAccess } = useApi(loadAccess)
+  const { data: access, error, reload: reloadAccess } = useApi(loadAccess, { live: ['access'] })
 
   const setPreview = useCallback((value) => {
     setPreviewState(value)

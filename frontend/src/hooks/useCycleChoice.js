@@ -12,6 +12,6 @@ export function defaultCycle(cycles) {
 
 export function useCycleChoice() {
   const [chosenCycleId, setChosenCycleId] = useState()
-  const { data: cycles } = useApi(listCycles)
+  const { data: cycles } = useApi(listCycles, { live: ['cycles'] })
   return { cycles, cycleId: chosenCycleId ?? defaultCycle(cycles)?.id, setCycleId: setChosenCycleId }
 }

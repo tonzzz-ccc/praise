@@ -120,7 +120,7 @@ function previewOptions(access) {
 // The open cycle, shown as a status pill in the header. Hidden when none is open or the user
 // cannot read cycles.
 function CyclePill() {
-  const { data: cycles, reload } = useApi(listCycles)
+  const { data: cycles, reload } = useApi(listCycles, { live: ['cycles'] })
   // Settings announces saved cycles, so the pill follows a newly opened cycle without a reload.
   useEffect(() => {
     window.addEventListener('praise:cycles-changed', reload)

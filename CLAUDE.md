@@ -22,8 +22,12 @@ Background documents:
   (all API calls), `src/utils`, `src/config/navigation.js` (menu + permissions per page).
 - **Backend** (`backend/`): Node + Express 5 + mysql2, CommonJS. REST/JSON under `/api`.
   `server.js` → `routes/api.js` (every route, with its permission check) → `services/*.js`
-  (all business logic and SQL). Live notifications use a WebSocket at `/api/ws`
-  (`services/realtime.js`).
+  (all business logic and SQL). Live updates use one WebSocket per tab at `/api/ws`
+  (`services/realtime.js`): the bell's unread count, plus a `changed` message naming the kinds of
+  data (topics) after every successful write (`CHANGE_TOPICS` in `routes/api.js`). Pages reload
+  through `useApi(load, { live: [...topics] })`. The message carries topic names only, never data.
+  New write routes need an entry in `CHANGE_TOPICS`; new pages should pass `live` (but not on a
+  form being edited, such as the nomination draft).
 - **Database**: MySQL, one database (`DB_NAME`, normally `emis`). PRAISE's own tables are the
   `praise_*` tables. Everything else (`users`, `reference_sections`, PDS, IPCR tables) belongs to
   EMIS.

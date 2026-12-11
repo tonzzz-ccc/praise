@@ -274,7 +274,7 @@ export default function Reports() {
   const branding = useBranding()
   const centerName = branding?.texts?.center_name || brandingDefaults.center_name
   const load = useCallback(() => (cycleId ? getReport(cycleId) : Promise.resolve(null)), [cycleId])
-  const { data: report, error, loading } = useApi(load)
+  const { data: report, error, loading } = useApi(load, { live: ['nominations', 'awarding', 'screening', 'committee'] })
 
   const screens = Grid.useBreakpoint()
   const visibleAwardColumns = awardColumns.filter((column) => !column.showFrom || screens[column.showFrom])

@@ -218,7 +218,7 @@ export default function Nominations() {
     messageApi.success({ key: `deleted-draft-${deletedDraft}`, content: `Draft No. ${deletedDraft} deleted.` })
     window.history.replaceState({ ...window.history.state, usr: null }, '')
   }, [deletedDraft, messageApi])
-  const { data: nominations, error, loading, reload } = useApi(listMyNominations)
+  const { data: nominations, error, loading, reload } = useApi(listMyNominations, { live: ['nominations', 'awarding'] })
 
   async function removeDraft(nomination) {
     try {
@@ -229,8 +229,8 @@ export default function Nominations() {
     }
     reload()
   }
-  const { data: cycles } = useApi(listCycles)
-  const { data: categories } = useApi(listCategories)
+  const { data: cycles } = useApi(listCycles, { live: ['cycles'] })
+  const { data: categories } = useApi(listCategories, { live: ['categories'] })
 
   const query = search.trim().toLowerCase()
   // Search and the cycle/award filters apply first, so each tab's count matches what it would show.

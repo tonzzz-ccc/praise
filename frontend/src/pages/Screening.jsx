@@ -224,10 +224,10 @@ export default function Screening() {
   const [scoring, setScoring] = useState(null)
   const [finalizing, setFinalizing] = useState(null)
 
-  const { data: cycles } = useApi(listCycles)
+  const { data: cycles } = useApi(listCycles, { live: ['cycles'] })
   const cycleId = chosenCycleId ?? defaultCycle(cycles)?.id
   const load = useCallback(() => (cycleId ? getScreening(cycleId) : Promise.resolve(null)), [cycleId])
-  const { data, error, loading, reload } = useApi(load)
+  const { data, error, loading, reload } = useApi(load, { live: ['screening', 'committee', 'nominations'] })
 
   const groups = useMemo(() => {
     const byKey = new Map()

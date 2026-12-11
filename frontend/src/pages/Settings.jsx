@@ -19,7 +19,7 @@ const statusTags = {
 
 export default function Settings() {
   const tableScroll = useTableScroll()
-  const { data: cycles, error, loading, reload } = useApi(listCycles)
+  const { data: cycles, error, loading, reload } = useApi(listCycles, { live: ['cycles'] })
   // null, 'new' (blank), 'next' (filled in from the latest cycle), or the cycle being edited.
   const [editing, setEditing] = useState(null)
   // Cycles are listed newest first, so the first one is the latest.

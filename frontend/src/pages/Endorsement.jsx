@@ -89,7 +89,7 @@ export default function Endorsement() {
   const [actionError, setActionError] = useState(null)
 
   const load = useCallback(() => (cycleId ? getEndorsement(cycleId) : Promise.resolve(null)), [cycleId])
-  const { data, error, loading, reload } = useApi(load)
+  const { data, error, loading, reload } = useApi(load, { live: ['awarding', 'screening', 'nominations'] })
 
   function confirmAction({ title, content, okText, action }) {
     modal.confirm({

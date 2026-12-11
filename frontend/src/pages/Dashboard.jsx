@@ -59,6 +59,9 @@ const shortRange = (start, end) => {
   return `${shortDay.format(from)} – ${shortDay.format(to)}`
 }
 
+// The Dashboard sums up the whole process, so any change there reloads it.
+const DASHBOARD_TOPICS = ['nominations', 'cycles', 'categories', 'committee', 'screening', 'awarding']
+
 const CYCLE_STATUS = { open: 'Open', screening: 'Under evaluation', closed: 'Closed', draft: 'Not yet open' }
 
 // The four stages of a cycle, in the order the process runs. Only nominations and the ceremony
@@ -227,7 +230,7 @@ function TotalNomineesTile({ data }) {
 
 // The signed-in user's own nominations in the current cycle.
 function MyNominationsTile({ cycleId }) {
-  const { data, error } = useApi(listMyNominations)
+  const { data, error } = useApi(listMyNominations, { live: ['nominations', 'awarding'] })
   if (error) return <Alert type="error" title={error.message} />
   if (!data) return <StatTile loading tone="amber" />
 
@@ -466,7 +469,7 @@ function HallOfFame({ hall }) {
 
 export default function Dashboard() {
   const { can } = useAccess()
-  const { data, error } = useApi(getDashboard)
+  const { data, error } = useApi(getDashboard, { live: DASHBOARD_TOPICS })
   const showMine = can('nominations')
 
   let body

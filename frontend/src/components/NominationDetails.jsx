@@ -154,7 +154,7 @@ export function NominationSummary({ nomination, showDocuments = true }) {
 
 function Details({ id }) {
   const load = useCallback(() => getNomination(id), [id])
-  const { data: nomination, error, loading } = useApi(load)
+  const { data: nomination, error, loading } = useApi(load, { live: ['nominations', 'awarding'] })
 
   if (error) return <Alert type="error" title={error.message} />
   if (loading || !nomination) return <Spin />

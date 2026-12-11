@@ -341,7 +341,7 @@ export default function Records() {
   const [editing, setEditing] = useState(null)
   const [saved, setSaved] = useState(null)
   const load = useCallback(() => (cycleId ? getRecords(cycleId) : Promise.resolve(null)), [cycleId])
-  const { data: loaded, error, loading } = useApi(load)
+  const { data: loaded, error, loading } = useApi(load, { live: ['awarding', 'nominations'] })
   // A save returns the refreshed records, so the page updates without reloading.
   const data = saved?.cycle?.id === cycleId ? saved : loaded
 
