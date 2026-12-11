@@ -56,6 +56,9 @@ const shortRange = (start, end) => {
 // The Dashboard sums up the whole process, so any change there reloads it.
 const DASHBOARD_TOPICS = ['nominations', 'cycles', 'categories', 'committee', 'screening', 'awarding']
 
+// Index of 'Awarding ceremony' in stagesOf (the stage the server reports in data.stage).
+const AWARDING_STAGE = 3
+
 const CYCLE_STATUS = { open: 'Open', screening: 'Under evaluation', closed: 'Closed', draft: 'Not yet open' }
 
 // The four stages of a cycle, in the order the process runs. Only nominations and the ceremony
@@ -412,9 +415,14 @@ export default function Dashboard() {
       data.cycle && <EmptyAwardsTile key="empty" categories={data.categories} />,
     ].filter(Boolean)
     const secretariat = data.secretariat
+    // While the cycle is at the awarding stage (winners picked, ceremony not yet past), the winners
+    // lead the page. Otherwise the Hall of Fame stays at the bottom.
+    const hallOfFame = data.hall_of_fame && <HallOfFame hall={data.hall_of_fame} />
+    const winnersFirst = data.cycle && data.stage === AWARDING_STAGE
 
     body = (
       <>
+        {winnersFirst && hallOfFame}
         <CycleBanner data={data} />
         <Row gutter={[16, 16]}>
           {tiles.map((tile) => (
@@ -435,7 +443,7 @@ export default function Dashboard() {
             )}
           </Row>
         )}
-        {data.hall_of_fame && <HallOfFame hall={data.hall_of_fame} />}
+        {!winnersFirst && hallOfFame}
       </>
     )
   }
