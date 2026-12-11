@@ -21,7 +21,7 @@ function summaryAlert(eligibility) {
     return { type: 'error', title: 'Cannot be submitted because a requirement above is not met.' }
   }
   if (eligibility.needs_review) {
-    return { type: 'warning', title: 'Can be submitted. The Secretariat must verify the items marked in yellow.' }
+    return { type: 'warning', title: <em>Can be submitted. The Secretariat must verify the items marked in yellow.</em> }
   }
   return { type: 'success', title: 'Can be nominated.' }
 }

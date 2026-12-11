@@ -1,21 +1,15 @@
 import { Alert, Button, Card, Col, Empty, Row, Skeleton } from 'antd'
 import {
   ArrowRightOutlined,
-  AuditOutlined,
   CalendarOutlined,
   CheckOutlined,
-  ClockCircleOutlined,
   CrownOutlined,
   FormOutlined,
   PieChartOutlined,
   PlusOutlined,
-  SendOutlined,
-  StarOutlined,
-  StopOutlined,
   TeamOutlined,
   TrophyFilled,
   TrophyOutlined,
-  ApartmentOutlined,
   WarningOutlined,
   FallOutlined,
   RiseOutlined,
@@ -25,7 +19,7 @@ import PageHeader from '../components/PageHeader'
 import { useAccess } from '../hooks/useAccess'
 import { useApi } from '../hooks/useApi'
 import { getDashboard, listMyNominations } from '../services/api'
-import { formatDate, formatRelativeTime, todayString } from '../utils/format'
+import { formatDate, todayString } from '../utils/format'
 import './Dashboard.css'
 
 const DAY = 24 * 60 * 60 * 1000
@@ -382,71 +376,6 @@ function StatusDonut({ statuses }) {
   )
 }
 
-function NomineesByDivision({ divisions }) {
-  const represented = divisions.filter((division) => division.total > 0).length
-  const max = Math.max(1, ...divisions.map((division) => division.total))
-  return (
-    <Panel icon={<ApartmentOutlined />} title="Nominees by division" subtitle={`${represented} of ${plural(divisions.length, 'division')} represented`} tone="blue">
-      {divisions.length === 0 ? (
-        <p className="dash-panel-empty">No divisions on record in EMIS.</p>
-      ) : (
-        <ul className="dash-divisions">
-          {divisions.map((division) => (
-            <li key={division.name} className={division.total === 0 ? 'is-empty' : ''}>
-              <span className="dash-division-name" title={titleCase(division.name)}>
-                {titleCase(division.name)}
-              </span>
-              <span className="dash-division-track">
-                <span style={{ width: `${(division.total / max) * 100}%` }} />
-              </span>
-              <span className="dash-division-count">{division.total}</span>
-            </li>
-          ))}
-        </ul>
-      )}
-    </Panel>
-  )
-}
-
-const ACTIVITY_ICONS = {
-  submitted: { icon: <TrophyOutlined />, tone: 'green' },
-  validated: { icon: <AuditOutlined />, tone: 'blue' },
-  screened: { icon: <CheckOutlined />, tone: 'purple' },
-  endorsed: { icon: <SendOutlined />, tone: 'blue' },
-  awarded: { icon: <StarOutlined />, tone: 'amber' },
-  disqualified: { icon: <StopOutlined />, tone: 'orange' },
-}
-
-function RecentActivity({ activity }) {
-  return (
-    <Panel icon={<ClockCircleOutlined />} title="Recent activity" subtitle="Latest updates this cycle">
-      {activity.length === 0 ? (
-        <p className="dash-panel-empty">Nothing has happened in this cycle yet.</p>
-      ) : (
-        <ul className="dash-activity">
-          {activity.map((event, index) => {
-            const look = ACTIVITY_ICONS[event.type] ?? ACTIVITY_ICONS.submitted
-            return (
-              <li key={`${event.type}-${event.at}-${index}`}>
-                <span className={`dash-activity-icon tone-${look.tone}`} aria-hidden>
-                  {look.icon}
-                </span>
-                <div>
-                  <div className="dash-activity-text">{titleCaseNames(event)}</div>
-                  <div className="dash-activity-time">{formatRelativeTime(event.at)}</div>
-                </div>
-              </li>
-            )
-          })}
-        </ul>
-      )}
-    </Panel>
-  )
-}
-
-// Committee members' names come from EMIS in capitals.
-const titleCaseNames = (event) => (event.type === 'screened' ? event.text.replace(/^(.*?) rated/, (_, name) => `${titleCase(name)} rated`) : event.text)
-
 function HallOfFame({ hall }) {
   return (
     <Panel icon={<CrownOutlined />} title="Hall of Fame" subtitle={`${hall.cycle.name} awardees`} tone="amber">
@@ -504,16 +433,6 @@ export default function Dashboard() {
                 <StatusDonut statuses={secretariat.statuses} />
               </Col>
             )}
-          </Row>
-        )}
-        {data.cycle && secretariat && (
-          <Row gutter={[16, 16]}>
-            <Col xs={24} lg={12}>
-              <NomineesByDivision divisions={secretariat.divisions} />
-            </Col>
-            <Col xs={24} lg={12}>
-              <RecentActivity activity={secretariat.activity} />
-            </Col>
           </Row>
         )}
         {data.hall_of_fame && <HallOfFame hall={data.hall_of_fame} />}
