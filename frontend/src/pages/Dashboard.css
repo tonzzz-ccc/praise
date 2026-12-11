@@ -387,7 +387,8 @@
   --ink: #a78bfa;
 }
 
-.dash-panel-icon:is(.tone-blue, .tone-amber, .tone-orange, .tone-purple) {
+.dash-panel-icon:is(.tone-blue, .tone-amber, .tone-orange, .tone-purple),
+.dash-activity-icon:is(.tone-blue, .tone-amber, .tone-orange, .tone-purple) {
   background: var(--tint);
   color: var(--ink);
 }
@@ -592,6 +593,102 @@
   font-size: 12.5px;
   text-align: right;
   font-variant-numeric: tabular-nums;
+}
+
+/* ---- Nominees by division ---- */
+.dash-divisions {
+  margin: 0;
+  padding: 14px 22px 18px;
+  list-style: none;
+}
+
+.dash-divisions li {
+  display: grid;
+  grid-template-columns: minmax(110px, 34%) 1fr 28px;
+  align-items: center;
+  gap: 16px;
+  padding: 9px 0;
+}
+
+.dash-division-name {
+  overflow: hidden;
+  color: var(--p-text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dash-division-track {
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--p-fill);
+}
+
+.dash-division-track span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: #2563eb;
+}
+
+.dash-division-count {
+  color: var(--p-text);
+  font-weight: 600;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.dash-divisions li.is-empty .dash-division-name,
+.dash-divisions li.is-empty .dash-division-count {
+  color: var(--p-faint);
+}
+
+/* ---- Recent activity ---- */
+.dash-activity {
+  margin: 0;
+  padding: 14px 22px 18px;
+  list-style: none;
+}
+
+.dash-activity li {
+  position: relative;
+  display: flex;
+  gap: 14px;
+  padding: 8px 0;
+}
+
+/* The thin line joining one event to the next. */
+.dash-activity li:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  left: 15px;
+  top: 44px;
+  bottom: -6px;
+  width: 1px;
+  background: var(--p-line-2);
+}
+
+.dash-activity-icon {
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--p-green-tint);
+  color: var(--p-green-text);
+  font-size: 14px;
+}
+
+.dash-activity-text {
+  color: var(--p-text);
+}
+
+.dash-activity-time {
+  margin-top: 2px;
+  color: var(--p-faint);
+  font-size: 12.5px;
 }
 
 /* ---- Hall of Fame ---- */
