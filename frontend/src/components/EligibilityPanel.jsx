@@ -18,12 +18,12 @@ function CheckRow({ status, children }) {
 
 function summaryAlert(eligibility) {
   if (!eligibility.is_eligible) {
-    return { type: 'error', title: 'Cannot be submitted because a requirement above is not met.' }
+    return { type: 'error', title: <em>Cannot be submitted because a requirement above is not met.</em> }
   }
   if (eligibility.needs_review) {
     return { type: 'warning', title: <em>Can be submitted. The Secretariat must verify the items marked in yellow.</em> }
   }
-  return { type: 'success', title: 'Can be nominated.' }
+  return { type: 'success', title: <em>Can be nominated.</em> }
 }
 
 // embedded: shown inside another section (the nomination form), so no card of its own.
