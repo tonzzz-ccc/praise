@@ -102,8 +102,10 @@ starting data, safe to re-run), `backup-db` (mysqldump into `backend/backups/`),
 - Group/section nominees: all current members are included; individual checks do not apply.
   Section nominations need a **DPCR or OPCR** (either one).
 - Required documents (nomination form, plus IPCR for an individual or DPCR/OPCR for a section) are
-  not enforced by the system. Nominators attach documents per criterion only; the Secretariat
-  sets each document's type in the Validation checklist (decided 2026-12-01).
+  not enforced by the system. Nominators attach documents per criterion and **pick each
+  document's type** from a dropdown when attaching it (required, even on a draft; they can change
+  it while it is a draft). The Secretariat sees the type **read-only** in the Validation checklist
+  and cannot change it (client request, 2026-12-14; replaces the 2026-12-01 rule).
 - Validation: the Secretariat can validate once **every document is ticked Verified**. Document
   types are not checked at validation (client decision, 2026-12-01); a missing type only shows as
   a reminder in the Validation drawer.

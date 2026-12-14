@@ -11,7 +11,7 @@ import {
   reviewDocument,
   validateNomination,
 } from '../services/api'
-import { disqualificationReasonLabels, documentTypeOptions, getStatus, nominationCriteria } from '../utils/nominations'
+import { disqualificationReasonLabels, documentTypeLabel, getStatus, nominationCriteria } from '../utils/nominations'
 
 const reasonOptions = Object.entries(disqualificationReasonLabels).map(([value, label]) => ({ value, label }))
 
@@ -158,16 +158,8 @@ function Review({ id, onDecided }) {
       title: 'Type',
       dataIndex: 'doc_type',
       width: 190,
-      render: (docType, document) => (
-        <Select
-          aria-label={`Type of ${document.file_name}`}
-          style={{ width: '100%' }}
-          value={docType}
-          disabled={!canReview}
-          options={documentTypeOptions}
-          onChange={(value) => updateDocument(document.id, { doc_type: value })}
-        />
-      ),
+      // Chosen by the nominator when attaching the file; the Secretariat only views it.
+      render: (docType) => documentTypeLabel(docType),
     },
     {
       title: 'Verified',
@@ -213,7 +205,7 @@ function Review({ id, onDecided }) {
         <Flex vertical gap={8}>
           {isMissingDocuments && (
             <Typography.Text type="secondary">
-              No document is marked as: {nomination.missing_documents.join(', ')}. Check that it was submitted before validating, or disqualify if it was not.
+              The nominator marked no document as: {nomination.missing_documents.join(', ')}. Check that it was submitted before validating, or disqualify if it was not.
             </Typography.Text>
           )}
           {!allVerified && (

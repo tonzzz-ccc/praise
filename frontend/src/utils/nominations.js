@@ -85,6 +85,8 @@ export const documentTypeOptions = [
   { value: 'other', label: 'Other' },
 ]
 
+export const documentTypeLabel = (value) => documentTypeOptions.find((option) => option.value === value)?.label ?? 'Not set'
+
 export function getStatus(value) {
   return nominationStatuses.find((status) => status.value === value)
 }

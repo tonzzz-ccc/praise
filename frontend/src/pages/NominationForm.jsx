@@ -45,10 +45,11 @@ import {
   listEmployees,
   listSections,
   updateNomination,
+  setDocumentType,
   uploadDocument,
 } from '../services/api'
 import { formatDate, formatTier, todayString } from '../utils/format'
-import { nominationCriteria } from '../utils/nominations'
+import { documentTypeOptions, nominationCriteria } from '../utils/nominations'
 import './NominationForm.css'
 
 const searchByLabel = { optionFilterProp: 'label' }
@@ -123,6 +124,11 @@ function groupSavedDocuments(draft) {
   return byCriterion
 }
 
+// Saved documents' types, keyed like toFileItem's uid.
+function savedDocumentTypes(draft) {
+  return Object.fromEntries((draft?.documents ?? []).map((document) => [String(document.id), document.doc_type]))
+}
+
 function CriterionLabel({ criterion, category }) {
   return (
     <>
@@ -151,6 +157,9 @@ function NominationFields({ draft, categories: activeList, cycles, employees, se
   const { me, can } = useAccess()
   const isSecretariat = can('validation')
   const [filesByCriterion, setFilesByCriterion] = useState(() => groupSavedDocuments(draft))
+  // Each attached file's document type, by upload uid. The nominator picks it; the Secretariat
+  // only views it during validation.
+  const [docTypes, setDocTypes] = useState(() => savedDocumentTypes(draft))
   const [saved, setSaved] = useState(null)
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState(null)
@@ -182,7 +191,8 @@ function NominationFields({ draft, categories: activeList, cycles, employees, se
       align="center"
       justify="space-between"
       gap={8}
-      style={{ marginTop: 8, padding: '6px 10px', border: '1px solid #f0f0f0', borderRadius: 6 }}
+      wrap="wrap"
+      style={{ marginTop: 8, padding: '6px 10px', border: '1px solid var(--p-border, #f0f0f0)', borderRadius: 6 }}
     >
       <Flex align="center" gap={8} style={{ minWidth: 0 }}>
         <PaperClipOutlined aria-hidden />
@@ -195,14 +205,29 @@ function NominationFields({ draft, categories: activeList, cycles, employees, se
         )}
         {file.size ? <Typography.Text type="secondary">{formatBytes(file.size)}</Typography.Text> : null}
       </Flex>
-      <Button
-        type="text"
-        size="small"
-        danger
-        icon={<DeleteOutlined />}
-        aria-label={`Remove ${file.name}`}
-        onClick={remove}
-      />
+      <Flex align="center" gap={4} style={{ marginLeft: 'auto' }}>
+        <Select
+          size="small"
+          placeholder="Document type"
+          aria-label={`Document type of ${file.name}`}
+          style={{ width: 180 }}
+          value={docTypes[file.uid]}
+          status={showDocumentErrors && !docTypes[file.uid] ? 'error' : undefined}
+          options={documentTypeOptions}
+          onChange={(value) => {
+            setDirty(true)
+            setDocTypes((previous) => ({ ...previous, [file.uid]: value }))
+          }}
+        />
+        <Button
+          type="text"
+          size="small"
+          danger
+          icon={<DeleteOutlined />}
+          aria-label={`Remove ${file.name}`}
+          onClick={remove}
+        />
+      </Flex>
     </Flex>
   )
 
@@ -252,20 +277,36 @@ function NominationFields({ draft, categories: activeList, cycles, employees, se
     setFilesByCriterion((previous) => ({ ...previous, [key]: fileList }))
   }
 
+  const allFiles = nominationCriteria.flatMap((criterion) =>
+    (filesByCriterion[criterion.key] ?? []).map((file) => ({ file, criterion: criterion.key })),
+  )
+  // Every attached file needs a type, even on a draft.
+  const untypedFiles = allFiles.filter(({ file }) => !docTypes[file.uid])
+
   const saveDocuments = async (nominationId) => {
-    const allFiles = nominationCriteria.flatMap((criterion) =>
-      (filesByCriterion[criterion.key] ?? []).map((file) => ({ file, criterion: criterion.key })),
-    )
     const keptIds = allFiles.map(({ file }) => file.documentId).filter(Boolean)
     const removed = (draft?.documents ?? []).filter((document) => !keptIds.includes(document.id))
+    const savedTypes = savedDocumentTypes(draft)
 
     for (const document of removed) await deleteDocument(nominationId, document.id)
     for (const { file, criterion } of allFiles) {
-      if (file.originFileObj) await uploadDocument(nominationId, file.originFileObj, criterion)
+      const docType = docTypes[file.uid]
+      if (file.originFileObj) await uploadDocument(nominationId, file.originFileObj, criterion, docType)
+      else if (file.documentId && docType !== savedTypes[file.uid]) await setDocumentType(nominationId, file.documentId, docType)
     }
   }
 
+  // Marks the files with no type and says so. Returns false when any is missing.
+  const checkDocumentTypes = () => {
+    if (untypedFiles.length === 0) return true
+    setShowDocumentErrors(true)
+    messageApi.error(`Select the document type of: ${untypedFiles.map(({ file }) => file.name).join(', ')}.`)
+    document.getElementById(`documents-${untypedFiles[0].criterion}`)?.scrollIntoView({ block: 'center' })
+    return false
+  }
+
   const save = async (status) => {
+    if (!checkDocumentTypes()) return
     const values = form.getFieldsValue(true)
     const payload = {
       status: 'draft',
@@ -348,6 +389,7 @@ function NominationFields({ draft, categories: activeList, cycles, employees, se
       document.getElementById(`documents-${missing[0].key}`)?.scrollIntoView({ block: 'center' })
       return
     }
+    if (!checkDocumentTypes()) return
 
     // Last check before it goes to the Secretariat: a submitted nomination can no longer be edited.
     const confirmed = await modalApi.confirm({
@@ -362,6 +404,7 @@ function NominationFields({ draft, categories: activeList, cycles, employees, se
   const startAnother = () => {
     form.resetFields()
     setFilesByCriterion(groupSavedDocuments(null))
+    setDocTypes({})
     setShowDocumentErrors(false)
     setDirty(false)
     setSaved(null)
@@ -594,7 +637,7 @@ function NominationFields({ draft, categories: activeList, cycles, employees, se
                             {...(showDocumentErrors && files.length === 0
                               ? { validateStatus: 'error', help: 'Attach at least one supporting document.' }
                               : {})}
-                            extra={`PDF, JPG or PNG, up to ${MAX_FILE_MB} MB each. One required to submit.`}
+                            extra={`PDF, JPG or PNG, up to ${MAX_FILE_MB} MB each. Select each file's document type. One required to submit.`}
                           >
                             <Upload.Dragger
                               multiple

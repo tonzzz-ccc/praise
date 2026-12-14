@@ -76,8 +76,10 @@ Role permissions are seeded by `backend/scripts/accessSeed.js` and can be change
    - individual: IPCR (Very Satisfactory or higher, last 2 periods) with supervisor remarks
    - section/group: a DPCR or an OPCR (either one; same rating rule)
    - publications, photos and testimonials, other supporting documents
-   The form only asks for documents per criterion (at least one each). The system does not
-   check for the nomination form or IPCR/DPCR/OPCR; the Secretariat checks them at validation.
+   The form only asks for documents per criterion (at least one each), and the nominator picks
+   each document's type (nomination form, IPCR, DPCR, OPCR, ...) when attaching it. The system does
+   not check for the nomination form or IPCR/DPCR/OPCR; the Secretariat checks them at validation,
+   where the type is shown read-only (client request, 2026-12-14).
    Only the creator edits a draft, and can delete it.
         |
         v

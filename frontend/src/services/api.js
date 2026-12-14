@@ -134,12 +134,16 @@ export function checkEligibility(params) {
   return request(`/eligibility?${query}`)
 }
 
-export function uploadDocument(nominationId, file, criterion) {
+export function uploadDocument(nominationId, file, criterion, docType) {
   const body = new FormData()
   body.append('file', file)
-  const query = criterion ? `?criterion=${encodeURIComponent(criterion)}` : ''
-  return request(`/nominations/${nominationId}/documents${query}`, { method: 'POST', body })
+  const query = new URLSearchParams(Object.entries({ criterion, doc_type: docType }).filter(([, value]) => value))
+  return request(`/nominations/${nominationId}/documents?${query}`, { method: 'POST', body })
 }
+
+// The nominator changes a saved document's type while the nomination is a draft.
+export const setDocumentType = (nominationId, documentId, docType) =>
+  sendJson('PATCH', `/nominations/${nominationId}/documents/${documentId}/type`, { doc_type: docType })
 
 export const deleteDraft = (nominationId) => request(`/nominations/${nominationId}`, { method: 'DELETE' })
 

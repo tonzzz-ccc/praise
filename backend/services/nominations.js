@@ -517,7 +517,7 @@ async function listNominations(actor, { mine = false } = {}) {
 }
 
 // Required before validating: the nomination form, plus an IPCR for an individual nominee or a
-// DPCR or OPCR for a section. The Secretariat sets each document's type in the checklist.
+// DPCR or OPCR for a section. The nominator sets each document's type when attaching it.
 function findMissingDocuments(nomination, documents) {
   const has = (type) => documents.some((document) => document.doc_type === type)
   return [
@@ -748,20 +748,28 @@ async function assertDraft(nominationId, actor) {
   if (nomination.status !== 'draft') throw new HttpError(409, 'Documents can only change while the nomination is a draft.')
 }
 
-async function addDocument(nominationId, file, criterion, actor) {
+// The nominator picks each document's type when attaching it; the Secretariat only views it
+// (client request, 2026-12-14).
+function cleanDocumentType(docType) {
+  if (!DOCUMENT_TYPES.includes(docType)) throw new HttpError(400, 'Select the type of each supporting document.')
+  return docType
+}
+
+async function addDocument(nominationId, file, criterion, docType, actor) {
   // Only a known criterion is stored; anything else is kept as untied (NULL).
   const tag = CRITERIA_KEYS.includes(criterion) ? criterion : null
   try {
     await assertDraft(nominationId, actor)
     const [result] = await db.query('INSERT INTO praise_nomination_documents SET ?', {
       nomination_id: nominationId,
+      doc_type: cleanDocumentType(docType),
       criterion: tag,
       file_name: file.originalname,
       file_path: file.filename,
       mime_type: file.mimetype,
       file_size: file.size,
     })
-    return { id: result.insertId, file_name: file.originalname, criterion: tag }
+    return { id: result.insertId, file_name: file.originalname, criterion: tag, doc_type: docType }
   } catch (error) {
     await fs.rm(path.join(UPLOAD_DIR, file.filename), { force: true })
     throw error
@@ -779,6 +787,15 @@ async function getDocumentFor(documentId, actor) {
   const document = await getDocument(documentId)
   assertCanView(await getNominationRow(document.nomination_id), actor)
   return document
+}
+
+// The nominator changes a saved document's type while the nomination is still a draft.
+async function setDocumentType(nominationId, documentId, docType, actor) {
+  await assertDraft(nominationId, actor)
+  const document = await getDocument(documentId)
+  if (document.nomination_id !== Number(nominationId)) throw new HttpError(404, 'Document not found.')
+  await db.query('UPDATE praise_nomination_documents SET doc_type = ? WHERE id = ?', [cleanDocumentType(docType), documentId])
+  return { id: document.id, doc_type: docType }
 }
 
 async function deleteDocument(nominationId, documentId, actor) {
@@ -818,18 +835,17 @@ async function assertCanReview(nominationId, actor) {
   return nomination
 }
 
-// The Secretariat's checklist: sets a document's type and whether it has been checked.
+// The Secretariat's checklist: whether a document has been checked. The type is the nominator's
+// and is read-only here (client request, 2026-12-14).
 async function reviewDocument(nominationId, documentId, body, actor) {
   await assertCanReview(nominationId, actor)
   const document = await getDocument(documentId)
   if (document.nomination_id !== Number(nominationId)) throw new HttpError(404, 'Document not found.')
 
-  const docType = body.doc_type ?? document.doc_type
-  if (!DOCUMENT_TYPES.includes(docType)) throw new HttpError(400, 'Select a valid document type.')
   const isVerified = body.is_verified === undefined ? Boolean(document.is_verified) : Boolean(body.is_verified)
 
   await db.query('UPDATE praise_nomination_documents SET ? WHERE id = ?', [
-    { doc_type: docType, is_verified: isVerified ? 1 : 0, verified_by: isVerified ? actor.id : null },
+    { is_verified: isVerified ? 1 : 0, verified_by: isVerified ? actor.id : null },
     documentId,
   ])
   return getNomination(nominationId, actor)
@@ -911,6 +927,7 @@ module.exports = {
   getDocument,
   getDocumentFor,
   reviewDocument,
+  setDocumentType,
   validateNomination,
   getEligibility,
   getNomination,
