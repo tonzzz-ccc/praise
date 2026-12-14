@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Button, Empty, Image, Modal, Typography } from 'antd'
-import { DownloadOutlined } from '@ant-design/icons'
-import { documentUrl } from '../services/api'
+import { DownloadOutlined, FilePdfOutlined } from '@ant-design/icons'
+import { documentUrl, nominationFormUrl } from '../services/api'
 
 const IMAGE_TYPES = ['image/jpeg', 'image/png']
 
@@ -9,6 +9,40 @@ function previewKind(document) {
   if (document.mime_type === 'application/pdf') return 'pdf'
   if (IMAGE_TYPES.includes(document.mime_type)) return 'image'
   return null
+}
+
+// Opens the filled-in official nomination form (built by the server as a PDF) in a viewer.
+export function NominationFormButton({ nominationId, ...buttonProps }) {
+  const [isOpen, setIsOpen] = useState(false)
+  return (
+    <>
+      <Button icon={<FilePdfOutlined />} onClick={() => setIsOpen(true)} {...buttonProps}>
+        Nomination form
+      </Button>
+      <Modal
+        open={isOpen}
+        title={`Nomination Form, No. ${nominationId}`}
+        width={960}
+        centered
+        destroyOnHidden
+        onCancel={() => setIsOpen(false)}
+        footer={[
+          <Button key="download" icon={<DownloadOutlined />} href={nominationFormUrl(nominationId, { download: true })}>
+            Download
+          </Button>,
+          <Button key="close" type="primary" onClick={() => setIsOpen(false)}>
+            Close
+          </Button>,
+        ]}
+      >
+        <iframe
+          title={`Nomination form No. ${nominationId}`}
+          src={nominationFormUrl(nominationId)}
+          style={{ width: '100%', height: '75vh', border: 0, borderRadius: 8 }}
+        />
+      </Modal>
+    </>
+  )
 }
 
 // A document's file name as a link that opens the file in a viewer instead of downloading it.

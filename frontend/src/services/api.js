@@ -177,6 +177,10 @@ export const saveCohChoice = (data) => sendJson('POST', '/coh/choices', data)
 
 // Plain links cannot send headers, so the tab's token goes in the query string.
 // { inline: true } asks for a PDF or picture to be shown in the page instead of downloaded.
+// The filled-in official nomination form (PDF), built by the server from the nomination and EMIS.
+export const nominationFormUrl = (nominationId, { download = false } = {}) =>
+  `${API_BASE}/api/nominations/${nominationId}/form?token=${encodeURIComponent(getToken() ?? '')}${download ? '&download=1' : ''}`
+
 export const documentUrl = (documentId, { inline = false } = {}) =>
   `${API_BASE}/api/documents/${documentId}/file?token=${encodeURIComponent(getToken() ?? '')}${inline ? '&inline=1' : ''}`
 

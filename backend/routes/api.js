@@ -15,6 +15,7 @@ const notifications = require('../services/notifications')
 const realtime = require('../services/realtime')
 const records = require('../services/records')
 const screening = require('../services/screening')
+const nominationForm = require('../services/nominationForm')
 const systemSettings = require('../services/systemSettings')
 const profilePhotos = require('../services/profilePhotos')
 
@@ -346,6 +347,19 @@ router.post('/nominations/:id/disqualify', requirePermission('validation.review'
   const nomination = await nominations.disqualifyNomination(req.params.id, req.body, req.user)
   void notifications.nominationDisqualified(nomination.id, req.user)
   res.json(nomination)
+})
+
+// The filled-in official nomination form, as a PDF shown in the Validation viewer. Built on request
+// from the nomination and EMIS (nominator's name and e-signature); never saved.
+router.get('/nominations/:id/form', requirePermission('nominations', 'validation', 'coh_approval'), async (req, res) => {
+  const { bytes, fileName } = await nominationForm.buildNominationForm(req.params.id, req.user)
+  res.set({
+    'Content-Type': 'application/pdf',
+    'Content-Disposition': `${req.query.download === '1' ? 'attachment' : 'inline'}; filename*=UTF-8''${encodeURIComponent(fileName)}`,
+    'Cache-Control': 'no-store',
+    'X-Content-Type-Options': 'nosniff',
+  })
+  res.send(Buffer.from(bytes))
 })
 
 router.get('/documents/:id/file', requirePermission('nominations', 'validation', 'coh_approval'), async (req, res) => {

@@ -223,7 +223,7 @@ Business rules enforced in application code (`backend/services/`): eligibility c
 | Dashboard | Done |
 | Award Categories | Done. Add/edit (no delete), system-generated code. Deactivating hides a category everywhere and keeps its records; only the Secretariat and Admin see and reactivate inactive ones |
 | Nominations list and Nomination form | Done. Live eligibility panel, documents per criterion, nominators can delete their own drafts |
-| Validation | Done. Document checklist, validate or disqualify with reason. Nobody reviews a nomination they are the nominee, nominator or a group member of |
+| Validation | Done. Document checklist (types read-only), the filled-in official nomination form as a PDF (nominator's name and e-signature from EMIS), validate or disqualify with reason. Nobody reviews a nomination they are the nominee, nominator or a group member of |
 | Committee | Done. Roster per cycle (1 Chairperson, 3 Secretariat, 5 Members, no alternates), shows the awards each member is excluded from, remove a mistaken entry, reinstate a member relieved before 2026-12-14 |
 | Screening | Done. 0-4 rating matrix, results for the Secretariat, finalize per award/level |
 | Endorsement | Done |

@@ -61,6 +61,19 @@ async function getEmployeePhotoPath(id) {
   return row?.photo?.trim() || null
 }
 
+// The employee's current e-signature from EMIS (user_signatures: the newest active, unrevoked
+// version), as { image, mime_type }, or null when they have none on file. Read only: PRAISE does
+// not write EMIS's signature usage log.
+async function getActiveSignature(employeeId) {
+  const [[row]] = await db.query(
+    `SELECT image, mime_type FROM user_signatures
+     WHERE user_id = ? AND active_flag = 1 AND revoked_at IS NULL AND image IS NOT NULL
+     ORDER BY version_number DESC, id DESC LIMIT 1`,
+    [employeeId],
+  )
+  return row ?? null
+}
+
 async function getEmployeeNames() {
   const employees = await queryEmployees()
   return new Map(employees.map((employee) => [employee.id, employee.name]))
@@ -174,6 +187,7 @@ async function getLoginAccount(identifier) {
 }
 
 module.exports = {
+  getActiveSignature,
   getApprovedIpcrScores,
   getEmployee,
   getEmployeePhotoPath,

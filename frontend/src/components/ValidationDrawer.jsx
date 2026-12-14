@@ -2,7 +2,7 @@ import { useCallback, useState } from 'react'
 import { Alert, Button, Checkbox, Drawer, Flex, Form, Input, Modal, Popconfirm, Select, Spin, Table, Typography } from 'antd'
 import { useResponsiveDrawerSize } from '../hooks/useResponsiveDrawerSize'
 import { NominationSummary } from './NominationDetails'
-import { DocumentLink } from './DocumentPreview'
+import { DocumentLink, NominationFormButton } from './DocumentPreview'
 import { useAccess } from '../hooks/useAccess'
 import { useApi } from '../hooks/useApi'
 import {
@@ -201,6 +201,13 @@ function Review({ id, onDecided }) {
 
       {actionError && <Alert type="error" title={actionError} />}
 
+      {/* Without review rights there is no action row, so the form gets its own. */}
+      {!canReview && (
+        <Flex>
+          <NominationFormButton nominationId={nomination.id} />
+        </Flex>
+      )}
+
       {canReview && (
         <Flex vertical gap={8}>
           {isMissingDocuments && (
@@ -212,6 +219,7 @@ function Review({ id, onDecided }) {
             <Typography.Text type="secondary">Verify every document to validate this nomination.</Typography.Text>
           )}
           <Flex gap={8} justify="flex-end" wrap="wrap">
+            <NominationFormButton nominationId={nomination.id} style={{ marginRight: 'auto' }} />
             <Button danger onClick={() => setIsDisqualifying(true)}>
               Disqualify
             </Button>

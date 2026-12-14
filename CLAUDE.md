@@ -106,6 +106,12 @@ starting data, safe to re-run), `backup-db` (mysqldump into `backend/backups/`),
   document's type** from a dropdown when attaching it (required, even on a draft; they can change
   it while it is a draft). The Secretariat sees the type **read-only** in the Validation checklist
   and cannot change it (client request, 2026-12-14; replaces the 2026-12-01 rule).
+- **Nomination form PDF**: the Validation drawer's "Nomination form" button shows the official
+  MTRC form for the award, filled in from the nomination (`services/nominationForm.js`, pdf-lib,
+  letterhead in `backend/assets/nomination-letterhead.pdf`). Built on request, never saved. The
+  nominator's name and e-signature are read from EMIS (`users`, `user_signatures`: newest active,
+  unrevoked version); no signature on file leaves the line blank. Do not write EMIS's
+  `signature_usage_log`.
 - Supporting documents are **PDF only** (max 15 MB each; client request, 2026-12-14). JPG/PNG
   and Excel are no longer accepted; files uploaded before then can still be viewed.
 - Validation: the Secretariat can validate once **every document is ticked Verified**. Document
