@@ -28,13 +28,6 @@ export const navigation = [
     label: 'Awards and Nominations',
     items: [
       {
-        key: 'award_cycles',
-        path: '/award-cycles',
-        label: 'Award Cycles',
-        icon: CalendarOutlined,
-        description: 'Add and edit award cycles: nomination windows, ceremony dates and budgets. Extend a window by editing its cycle.',
-      },
-      {
         key: 'award_categories',
         path: '/award-categories',
         label: 'Award Categories',
@@ -45,6 +38,13 @@ export const navigation = [
           { key: 'award_categories.create', label: 'Add award categories', secretariatOnly: true, description: 'Create new award categories.' },
           { key: 'award_categories.manage_inactive', label: 'See and reactivate inactive awards', secretariatOnly: true, description: 'List deactivated awards and bring them back into use.' },
         ],
+      },
+      {
+        key: 'award_cycles',
+        path: '/award-cycles',
+        label: 'Award Cycles',
+        icon: CalendarOutlined,
+        description: 'Add and edit award cycles: nomination windows, ceremony dates and budgets. Extend a window by editing its cycle.',
       },
       {
         key: 'nominations',
