@@ -259,19 +259,25 @@ export default function Screening() {
   }, [data])
 
   const isMember = data?.membership?.status === 'active'
+  // Only the Members rate; the Chairperson and the Secretariat seats view the screening.
+  const isRater = isMember && data?.membership?.role === 'member'
 
   const columns = [
     { title: 'Nominee', dataIndex: 'nominee_name' },
     { title: 'Status', dataIndex: 'status', responsive: ['sm'], render: (status) => <StatusTag status={status} /> },
-    {
-      title: 'My score',
-      key: 'mine',
-      render: (_, row) => {
-        if (row.is_own_nomination) return <Typography.Text type="secondary">Your own nomination</Typography.Text>
-        if (row.is_excluded && isMember) return <Typography.Text type="secondary">Excluded from this award</Typography.Text>
-        return row.my_total === null ? <Typography.Text type="secondary">Not rated</Typography.Text> : formatPercent(row.my_total)
-      },
-    },
+    ...(isRater
+      ? [
+          {
+            title: 'My score',
+            key: 'mine',
+            render: (_, row) => {
+              if (row.is_own_nomination) return <Typography.Text type="secondary">Your own nomination</Typography.Text>
+              if (row.is_excluded) return <Typography.Text type="secondary">Excluded from this award</Typography.Text>
+              return row.my_total === null ? <Typography.Text type="secondary">Not rated</Typography.Text> : formatPercent(row.my_total)
+            },
+          },
+        ]
+      : []),
     ...(canSeeResults
       ? [
           {
@@ -300,7 +306,7 @@ export default function Screening() {
     <>
       <PageHeader
         title="Committee Screening"
-        subtitle="Committee members rate each validated nominee with the rating matrix. The highest average in each award is shortlisted."
+        subtitle="The committee Members rate each validated nominee with the rating matrix; the Chairperson and Secretariat view. The highest average in each award is shortlisted."
       />
 
       <div className="award-toolbar">
@@ -320,12 +326,14 @@ export default function Screening() {
       </div>
 
       {error && <Alert type="error" title={error.message} style={{ marginBottom: 16 }} />}
-      {data && !isMember && (
+      {data && !isRater && (
         <Alert
           type="info"
           style={{ marginBottom: 16 }}
           title={
-            data.membership?.status === 'relieved'
+            isMember
+              ? `You sit on the committee as ${data.membership.role === 'chair' ? 'Chairperson' : 'Secretariat'}, so you view the screening. Only the Members rate nominees.`
+              : data.membership?.status === 'relieved'
               ? 'You have been relieved from this cycle\'s committee, so you cannot score nominees.'
               : 'You are not on this cycle\'s committee, so you cannot score nominees.'
           }
@@ -344,9 +352,9 @@ export default function Screening() {
             // The member's own progress; their own nominations are not theirs to rate.
             const rateable = group.rows.filter((row) => !row.is_own_nomination && !row.is_excluded)
             // The member, or their section, is nominated in this award, so they take no part in it.
-            const excluded = isMember && group.rows.some((row) => row.is_excluded)
+            const excluded = isRater && group.rows.some((row) => row.is_excluded)
             const rated = rateable.filter((row) => row.my_total !== null).length
-            const showProgress = isMember && open && rateable.length > 0
+            const showProgress = isRater && open && rateable.length > 0
             return (
               <Card
                 key={group.key}

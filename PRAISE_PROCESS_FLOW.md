@@ -22,7 +22,7 @@ See also `CLAUDE.md` (rules for developers and AI assistants) and `backend/MIGRA
 |---|---|
 | Admin | Full access to everything; cannot be edited or removed through Access Management. Includes the built-in account set in `backend/.env` |
 | Secretariat | Manage award categories, validate or disqualify nominations, manage the committee, see screening results and finalize the shortlist, endorse to the COH, record conferment dates and plaque/grant/certificate releases, reports |
-| Committee member | Score validated nominees (not in an award where they or their section are nominated) |
+| Committee member | Members score validated nominees (not in an award where they or their section are nominated). The Chairperson and Secretariat seats view the screening but do not score |
 | Chief of Hospital (COH) | Picks one winner per award from the endorsed nominees, and the COH Choice awardees. Logs in personally; nobody decides on the COH's behalf |
 | Nominator (employee/supervisor) | Create and submit nominations, delete own drafts |
 | Viewer | Read-only dashboard, nominations and reports |
@@ -108,7 +108,8 @@ Role permissions are seeded by `backend/scripts/accessSeed.js` and can be change
         |
         v
 6. PRAISE COMMITTEE SCREENING AND SELECTION
-   Each active committee member rates every validated nominee on the four criteria using the
+   Each active committee Member (not the Chairperson or the Secretariat seats, who only view) rates
+   every validated nominee on the four criteria using the
    official rating matrix: 0 (no evidence) to 4 (exceptional evidence) per criterion.
    Weights: Achievements 20%, Method 30%, Impact 30%, Behavioral Indicators 20% (an award can
    have its own weights; they lock once scoring starts). A rating earns that share of the

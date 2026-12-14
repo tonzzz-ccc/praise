@@ -140,6 +140,9 @@ starting data, safe to re-run), `backup-db` (mysqldump into `backend/backups/`),
 ### Screening (`services/screening.js`)
 - Official rating matrix: each criterion rated **0–4**, weights **20 / 30 / 30 / 20**. Weights
   lock once scoring starts. Scores are visible only to the Secretariat.
+- **Only the 5 Members rate.** The Chairperson and the 3 Secretariat seats view the screening
+  but cannot rate; ratings from those seats never count (`RATING_ROLES` in
+  `services/screening.js`; client request, 2026-12-14).
 - Dangal Level I and Level II are ranked **separately** (one shortlist per level).
 - Active committee members see each screened nominee's justifications and **supporting
   documents** (PDF viewer in the rating dialog), except in an award they are excluded from
