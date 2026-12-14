@@ -134,15 +134,17 @@ async function listActivity(cycleId, lookups) {
     .slice(0, ACTIVITY_LIMIT)
 }
 
-// Awardees of the most recent earlier cycle that has any, for the Hall of Fame.
+// Awardees of the most recent cycle whose winners the Secretariat has shown on the Dashboard, for
+// the Hall of Fame. Winners are not shown on their own when the COH picks them.
 async function getHallOfFame(currentCycle, lookups) {
   const [cycles] = await db.query(
     "SELECT * FROM praise_award_cycles WHERE id <> ? AND status <> 'draft' ORDER BY period_start DESC",
     [currentCycle?.id ?? 0],
   )
-  // The current cycle counts too once its winners are chosen.
+  // The current cycle counts too once its winners are shown.
   const candidates = currentCycle ? [currentCycle, ...cycles] : cycles
   for (const cycle of candidates) {
+    if (!cycle.winners_shown_at) continue
     const awardees = await listAwardees(cycle, lookups)
     if (awardees.length > 0) {
       return {

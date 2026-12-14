@@ -169,6 +169,7 @@ export const getEndorsement = (cycleId) => request(`/endorsement?cycle_id=${cycl
 export const endorseAward = (data) => sendJson('POST', '/endorsement/endorse', data)
 export const withdrawEndorsement = (data) => sendJson('POST', '/endorsement/withdraw', data)
 export const recordConferment = (data) => sendJson('PUT', '/endorsement/conferment', data)
+export const setWinnersShown = (data) => sendJson('PUT', '/endorsement/winners-shown', data)
 
 export const getCohApproval = (cycleId) => request(`/coh?cycle_id=${cycleId}`)
 export const selectAwardWinner = (nominationId) => sendJson('POST', `/coh/nominations/${nominationId}/select`, {})

@@ -223,6 +223,10 @@ router.post('/endorsement/withdraw', requirePermission('endorsement.manage'), as
   res.json(result)
 })
 
+router.put('/endorsement/winners-shown', requirePermission('endorsement.manage'), async (req, res) => {
+  res.json(await awarding.setWinnersShown(req.body, req.user))
+})
+
 router.put('/endorsement/conferment', requirePermission('endorsement.manage'), async (req, res) => {
   const result = await awarding.recordConferment(req.body, req.user)
   void notifications.confermentRecorded(req.body, req.user)

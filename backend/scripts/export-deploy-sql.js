@@ -21,7 +21,7 @@ const {
 const { awardCategories, awardCycles } = require('./awardSeed')
 const { awardingColumns } = require('./awardingColumns')
 const { emisBrandingColumns } = require('./emisBrandingColumns')
-const { certificateColumn, cohChoiceColumns, cohChoiceTypes, cycleBudgetColumn, releaseColumns, releaseTables } = require('./releaseColumns')
+const { certificateColumn, cohChoiceColumns, cohChoiceTypes, cycleBudgetColumn, releaseColumns, releaseTables, winnersShownColumns } = require('./releaseColumns')
 
 const out = []
 const sql = (text, values) => out.push(values ? format(text, values) : text)
@@ -103,6 +103,9 @@ alterIfMissing(
   tableHas('praise_award_cycles', 'column', cycleBudgetColumn[0]),
   `ALTER TABLE praise_award_cycles ADD COLUMN \`${cycleBudgetColumn[0]}\` ${cycleBudgetColumn[1]}`,
 )
+for (const [name, definition] of winnersShownColumns) {
+  alterIfMissing(tableHas('praise_award_cycles', 'column', name), `ALTER TABLE praise_award_cycles ADD COLUMN \`${name}\` ${definition}`)
+}
 for (const column of emisBrandingColumns) {
   alterIfMissing(tableHas('emis_agency_setup', 'column', column.name), `ALTER TABLE emis_agency_setup ADD COLUMN \`${column.name}\` ${column.definition}`)
 }
@@ -147,6 +150,9 @@ oneTimeStep('screening_permissions', [...grant(['secretariat'], secretariatScree
 oneTimeStep('committee_can_nominate', grant(nominatingRoleCodes, ['nominations', 'nominations.create']))
 oneTimeStep('awarding_permissions', grant(['secretariat'], secretariatAwardingPermissions))
 oneTimeStep('records_permissions', grant(['secretariat'], secretariatRecordsPermissions))
+oneTimeStep('winners_shown_backfill', [
+  "UPDATE praise_award_cycles SET winners_shown_at = NOW() WHERE status = 'closed' AND winners_shown_at IS NULL AND {NOT_DONE};",
+])
 
 const target = path.join(__dirname, '..', 'sql', 'praise_deploy.sql')
 fs.writeFileSync(target, `${out.join('\n')}\n`)

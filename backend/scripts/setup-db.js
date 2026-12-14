@@ -16,7 +16,7 @@ const {
 const { awardCategories, awardCycles } = require('./awardSeed')
 const { awardingColumns } = require('./awardingColumns')
 const { emisBrandingColumns } = require('./emisBrandingColumns')
-const { certificateColumn, cohChoiceColumns, cohChoiceTypes, cycleBudgetColumn, releaseColumns, releaseTables } = require('./releaseColumns')
+const { certificateColumn, cohChoiceColumns, cohChoiceTypes, cycleBudgetColumn, releaseColumns, releaseTables, winnersShownColumns } = require('./releaseColumns')
 
 async function main() {
   // PRAISE now lives inside the EMIS database. The praise_* tables reference EMIS tables
@@ -140,6 +140,11 @@ async function main() {
   if (budgetColumn.length === 0) {
     await connection.query(`ALTER TABLE praise_award_cycles ADD COLUMN ${mysql.escapeId(budgetName)} ${budgetDefinition}`)
   }
+  // Databases from before the Secretariat chose when winners appear on the Dashboard (2026-12-14).
+  for (const [name, definition] of winnersShownColumns) {
+    const [found] = await connection.query('SHOW COLUMNS FROM praise_award_cycles LIKE ?', [name])
+    if (found.length === 0) await connection.query(`ALTER TABLE praise_award_cycles ADD COLUMN ${mysql.escapeId(name)} ${definition}`)
+  }
 
   for (const { tiers, behavioral_indicators, ...category } of awardCategories) {
     const [added] = await connection.query('INSERT IGNORE INTO praise_award_categories SET ?', {
@@ -241,6 +246,13 @@ async function main() {
     for (const permissionKey of secretariatRecordsPermissions) {
       await connection.query('INSERT IGNORE INTO praise_role_permissions SET ?', { role_id: secretariat.id, permission_key: permissionKey })
     }
+  }
+
+  // Databases from before the Show winners button (2026-12-14): closed cycles keep their winners
+  // on the Dashboard as before; the current cycle waits for the Secretariat.
+  const [winnersStep] = await connection.query('INSERT IGNORE INTO praise_setup_steps SET ?', { name: 'winners_shown_backfill' })
+  if (winnersStep.affectedRows) {
+    await connection.query("UPDATE praise_award_cycles SET winners_shown_at = NOW() WHERE status = 'closed' AND winners_shown_at IS NULL")
   }
 
   // Databases from before COH Choice moved to its own page (2026-12-14): the Chief of Hospital role

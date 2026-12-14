@@ -15,6 +15,9 @@ CREATE TABLE IF NOT EXISTS praise_award_cycles (
   ceremony_date DATE NULL,
   -- The PRAISE allocation for the cycle (at least 5% of HRD funds), compared with grants released.
   budget DECIMAL(12, 2) NULL,
+  -- Winners appear on the Dashboard (Hall of Fame) only once the Secretariat shows them.
+  winners_shown_at DATETIME NULL,
+  winners_shown_by VARCHAR(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL,
   status ENUM('draft', 'open', 'screening', 'closed') NOT NULL DEFAULT 'draft'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 

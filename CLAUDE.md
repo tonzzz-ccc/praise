@@ -156,6 +156,10 @@ starting data, safe to re-run), `backup-db` (mysqldump into `backend/backups/`),
   COH Choice) with a "Change selection" button **until the Secretariat records the conferment
   date or any release** (`isConferred` in `services/awarding.js`). An award goes back to
   `endorsed` so the COH picks again (`reopenAward`); a COH Choice is replaced in place.
+- **Winners on the Dashboard** (client request, 2026-12-14): winners do **not** appear on the
+  Dashboard (Hall of Fame) when the COH picks them. The Secretariat shows them with the "Show
+  winners on Dashboard" button on Endorsement and Conferment (and can hide them again):
+  `praise_award_cycles.winners_shown_at`, `setWinnersShown` in `services/awarding.js`.
 - **COH Choice** award: COH picks one section (any), one **permanent** employee and one **COS**
   employee (each with 3+ years in the center; need not have been nominated), and one **committee**
   of the center (name typed in, no member list; client request, 2026-12-14). `choice_type`

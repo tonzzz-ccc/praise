@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react'
 import { Alert, Button, Card, DatePicker, Empty, Flex, Form, Modal, Spin, Table, Typography } from 'antd'
+import { EyeInvisibleOutlined, TrophyOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs'
 import { CycleSelect, StageTag, StatusTag } from '../components/AwardingShared'
 import { useCycleChoice } from '../hooks/useCycleChoice'
@@ -8,7 +9,7 @@ import NominationDetails from '../components/NominationDetails'
 import PageHeader from '../components/PageHeader'
 import { useAccess } from '../hooks/useAccess'
 import { useApi } from '../hooks/useApi'
-import { endorseAward, getEndorsement, recordConferment, withdrawEndorsement } from '../services/api'
+import { endorseAward, getEndorsement, recordConferment, setWinnersShown, withdrawEndorsement } from '../services/api'
 import { useTableScroll } from '../hooks/useTableScroll'
 import './AwardCategories.css'
 
@@ -131,6 +132,18 @@ export default function Endorsement() {
     })
   }
 
+  // Winners reach the Dashboard (Hall of Fame) only when the Secretariat shows them.
+  function showWinners(shown) {
+    confirmAction({
+      title: shown ? "Show this cycle's winners on the Dashboard?" : "Hide this cycle's winners from the Dashboard?",
+      content: shown
+        ? 'Everyone who opens the Dashboard will see the award winners and COH Choice awardees in the Hall of Fame.'
+        : "The Hall of Fame will no longer show this cycle's winners. You can show them again later.",
+      okText: shown ? 'Show winners' : 'Hide winners',
+      action: () => setWinnersShown({ cycle_id: cycleId, shown }),
+    })
+  }
+
   function columnsFor(award) {
     return [
       { title: 'Nominee', dataIndex: 'nominee_name' },
@@ -164,6 +177,9 @@ export default function Endorsement() {
     ]
   }
 
+  const winnerCount = data
+    ? data.awards.filter((award) => award.stage === 'decided').length + Object.values(data.coh_choices).filter(Boolean).length
+    : 0
   const choices = data ? Object.keys(choiceLabels).map((type) => ({ type, choice: data.coh_choices[type] })) : []
 
   return (
@@ -186,6 +202,31 @@ export default function Endorsement() {
 
       {error && <Alert type="error" title={error.message} style={{ marginBottom: 16 }} />}
       {actionError && <Alert type="error" title={actionError} closable onClose={() => setActionError(null)} style={{ marginBottom: 16 }} />}
+
+      {data && canManage && (winnerCount > 0 || data.cycle.winners_shown_at) && (
+        <Alert
+          type={data.cycle.winners_shown_at ? 'success' : 'info'}
+          showIcon
+          icon={<TrophyOutlined />}
+          style={{ marginBottom: 16 }}
+          title={
+            data.cycle.winners_shown_at
+              ? `The winners are shown on the Dashboard since ${formatDate(data.cycle.winners_shown_at)}.`
+              : `${winnerCount} ${winnerCount === 1 ? 'winner has' : 'winners have'} been picked. They are not on the Dashboard yet.`
+          }
+          action={
+            data.cycle.winners_shown_at ? (
+              <Button icon={<EyeInvisibleOutlined />} onClick={() => showWinners(false)}>
+                Hide from Dashboard
+              </Button>
+            ) : (
+              <Button type="primary" icon={<TrophyOutlined />} onClick={() => showWinners(true)}>
+                Show winners on Dashboard
+              </Button>
+            )
+          }
+        />
+      )}
 
       {loading && !data ? (
         <Spin />

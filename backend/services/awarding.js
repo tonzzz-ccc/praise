@@ -45,7 +45,7 @@ function choiceName(row, lookups) {
 }
 
 async function getCycle(cycleId) {
-  const [[cycle]] = await db.query('SELECT id, name, status FROM praise_award_cycles WHERE id = ?', [cycleId])
+  const [[cycle]] = await db.query('SELECT id, name, status, winners_shown_at FROM praise_award_cycles WHERE id = ?', [cycleId])
   if (!cycle) throw new HttpError(404, 'Award cycle not found.')
   return cycle
 }
@@ -345,6 +345,24 @@ async function setCohChoice(body, actor) {
   return listForCoh(cycle.id)
 }
 
+// The Secretariat decides when the cycle's winners appear on the Dashboard (Hall of Fame); they
+// do not appear on their own when the COH picks them (client request, 2026-12-14).
+async function setWinnersShown(body, actor) {
+  const cycle = await getCycle(Number(body?.cycle_id))
+  const shown = Boolean(body?.shown)
+  if (shown) {
+    const [[winners]] = await db.query("SELECT COUNT(*) AS total FROM praise_nominations WHERE cycle_id = ? AND status = 'awarded'", [cycle.id])
+    const [[choices]] = await db.query('SELECT COUNT(*) AS total FROM praise_coh_choices WHERE cycle_id = ?', [cycle.id])
+    if (Number(winners.total) + Number(choices.total) === 0) throw new HttpError(409, 'The Chief of Hospital has not picked any winner in this cycle yet.')
+  }
+  await db.query('UPDATE praise_award_cycles SET winners_shown_at = ?, winners_shown_by = ? WHERE id = ?', [
+    shown ? new Date() : null,
+    shown ? actor.id : null,
+    cycle.id,
+  ])
+  return listAwarding(cycle.id)
+}
+
 // The Secretariat records (or corrects, or clears) when an award was conferred.
 async function recordConferment(body, actor) {
   const date = body?.conferment_date ? String(body.conferment_date) : null
@@ -378,5 +396,6 @@ module.exports = {
   reopenAward,
   selectWinner,
   setCohChoice,
+  setWinnersShown,
   withdrawEndorsement,
 }

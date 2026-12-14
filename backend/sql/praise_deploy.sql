@@ -24,6 +24,9 @@ CREATE TABLE IF NOT EXISTS praise_award_cycles (
   ceremony_date DATE NULL,
   -- The PRAISE allocation for the cycle (at least 5% of HRD funds), compared with grants released.
   budget DECIMAL(12, 2) NULL,
+  -- Winners appear on the Dashboard (Hall of Fame) only once the Secretariat shows them.
+  winners_shown_at DATETIME NULL,
+  winners_shown_by VARCHAR(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL,
   status ENUM('draft', 'open', 'screening', 'closed') NOT NULL DEFAULT 'draft'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
@@ -357,6 +360,12 @@ PREPARE s FROM @stmt; EXECUTE s; DEALLOCATE PREPARE s;
 SET @missing = (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'praise_award_cycles' AND column_name = 'budget') = 0;
 SET @stmt = IF(@missing, 'ALTER TABLE praise_award_cycles ADD COLUMN `budget` DECIMAL(12, 2) NULL AFTER ceremony_date', 'DO 0');
 PREPARE s FROM @stmt; EXECUTE s; DEALLOCATE PREPARE s;
+SET @missing = (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'praise_award_cycles' AND column_name = 'winners_shown_at') = 0;
+SET @stmt = IF(@missing, 'ALTER TABLE praise_award_cycles ADD COLUMN `winners_shown_at` DATETIME NULL AFTER budget', 'DO 0');
+PREPARE s FROM @stmt; EXECUTE s; DEALLOCATE PREPARE s;
+SET @missing = (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'praise_award_cycles' AND column_name = 'winners_shown_by') = 0;
+SET @stmt = IF(@missing, 'ALTER TABLE praise_award_cycles ADD COLUMN `winners_shown_by` VARCHAR(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL AFTER winners_shown_at', 'DO 0');
+PREPARE s FROM @stmt; EXECUTE s; DEALLOCATE PREPARE s;
 SET @missing = (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'emis_agency_setup' AND column_name = 'agency_short_name') = 0;
 SET @stmt = IF(@missing, 'ALTER TABLE emis_agency_setup ADD COLUMN `agency_short_name` VARCHAR(50) NULL AFTER agency_name', 'DO 0');
 PREPARE s FROM @stmt; EXECUTE s; DEALLOCATE PREPARE s;
@@ -498,3 +507,5 @@ INSERT IGNORE INTO praise_setup_steps (name) VALUES ('awarding_permissions');
 INSERT IGNORE INTO praise_role_permissions (role_id, permission_key) SELECT id, 'records' FROM praise_access_roles WHERE code IN ('secretariat') AND NOT EXISTS (SELECT 1 FROM praise_setup_steps WHERE name = 'records_permissions');
 INSERT IGNORE INTO praise_role_permissions (role_id, permission_key) SELECT id, 'records.manage' FROM praise_access_roles WHERE code IN ('secretariat') AND NOT EXISTS (SELECT 1 FROM praise_setup_steps WHERE name = 'records_permissions');
 INSERT IGNORE INTO praise_setup_steps (name) VALUES ('records_permissions');
+UPDATE praise_award_cycles SET winners_shown_at = NOW() WHERE status = 'closed' AND winners_shown_at IS NULL AND NOT EXISTS (SELECT 1 FROM praise_setup_steps WHERE name = 'winners_shown_backfill');
+INSERT IGNORE INTO praise_setup_steps (name) VALUES ('winners_shown_backfill');

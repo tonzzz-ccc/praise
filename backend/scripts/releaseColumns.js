@@ -22,6 +22,12 @@ const cohChoiceColumns = [
   ['committee_members', 'JSON NULL AFTER committee_name'],
 ]
 
+// When the Secretariat put the cycle's winners on the Dashboard (Hall of Fame), and who did it.
+const winnersShownColumns = [
+  ['winners_shown_at', 'DATETIME NULL AFTER budget'],
+  ['winners_shown_by', 'VARCHAR(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL AFTER winners_shown_at'],
+]
+
 const cycleBudgetColumn = ['budget', 'DECIMAL(12, 2) NULL AFTER ceremony_date']
 
-module.exports = { certificateColumn, cohChoiceColumns, cohChoiceTypes, cycleBudgetColumn, releaseColumns, releaseTables }
+module.exports = { certificateColumn, cohChoiceColumns, cohChoiceTypes, cycleBudgetColumn, releaseColumns, releaseTables, winnersShownColumns }
