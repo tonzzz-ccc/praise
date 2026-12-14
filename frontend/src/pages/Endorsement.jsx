@@ -76,7 +76,12 @@ function ConfermentCell({ date, canManage, onEdit }) {
   )
 }
 
-const choiceLabels = { section: 'COH Choice - Section', employee: 'COH Choice - Employee' }
+const choiceLabels = {
+  section: 'COH Choice - Section',
+  employee: 'COH Choice - Permanent Employee',
+  cos: 'COH Choice - COS Employee',
+  committee: 'COH Choice - Committee',
+}
 
 export default function Endorsement() {
   const tableScroll = useTableScroll()
@@ -159,7 +164,7 @@ export default function Endorsement() {
     ]
   }
 
-  const choices = data ? ['section', 'employee'].map((type) => ({ type, choice: data.coh_choices[type] })) : []
+  const choices = data ? Object.keys(choiceLabels).map((type) => ({ type, choice: data.coh_choices[type] })) : []
 
   return (
     <>

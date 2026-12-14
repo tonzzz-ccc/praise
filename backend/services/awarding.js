@@ -1,5 +1,5 @@
 // After screening: the Secretariat endorses each award's shortlisted nominees to the Chief of
-// Hospital (COH), the COH picks one winner per award and makes the two COH Choice picks, and the
+// Hospital (COH), the COH picks one winner per award and makes the COH Choice picks, and the
 // Secretariat records each winner's conferment date.
 const { db } = require('../config/db')
 const { getEmployee, getPdsRecords, listActiveEmployees, listSections } = require('./emis')
@@ -13,7 +13,27 @@ const AWARDING_SQL = `SELECT * FROM praise_nominations
   ORDER BY category_id, tier_id, id`
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/
-const CHOICE_TYPES = ['section', 'employee']
+// 'employee' is the permanent employee pick (its name predates the COS and committee picks).
+const CHOICE_TYPES = ['section', 'employee', 'cos', 'committee']
+const CHOICE_STATUSES = { employee: 'permanent', cos: 'cos' }
+const STATUS_LABELS = { permanent: 'permanent', cos: 'COS' }
+
+// A committee's members are stored as a JSON list of employee IDs.
+function parseMembers(value) {
+  if (!value) return []
+  try {
+    const list = typeof value === 'string' ? JSON.parse(value) : value
+    return Array.isArray(list) ? list.map(String) : []
+  } catch {
+    return []
+  }
+}
+
+function choiceName(row, lookups) {
+  if (row.choice_type === 'section') return lookups.sections.get(row.section_id)
+  if (row.choice_type === 'committee') return row.committee_name
+  return lookups.names.get(row.employee_id) ?? row.employee_id
+}
 
 async function getCycle(cycleId) {
   const [[cycle]] = await db.query('SELECT id, name, status FROM praise_award_cycles WHERE id = ?', [cycleId])
@@ -39,7 +59,8 @@ async function listCohChoices(cycleId, lookups) {
         row
           ? {
               ...row,
-              awardee_name: type === 'section' ? lookups.sections.get(row.section_id) : nameOf(row.employee_id),
+              awardee_name: choiceName(row, lookups),
+              committee_members: parseMembers(row.committee_members).map((id) => ({ id, name: nameOf(id) })),
               chosen_by_name: nameOf(row.chosen_by),
               conferment_recorded_by_name: nameOf(row.conferment_recorded_by),
             }
@@ -94,7 +115,8 @@ async function listAwarding(cycleId) {
   }
 }
 
-// The COH Choice page: the cycle and its two COH Choice awardees (section and employee).
+// The COH Choice page: the cycle and its COH Choice awardees (section, permanent employee, COS
+// employee and committee).
 async function getCohChoices(cycleId) {
   const cycle = await getCycle(cycleId)
   return { cycle, coh_choices: await listCohChoices(cycle.id, await loadLookups()) }
@@ -200,19 +222,22 @@ async function selectWinner(nominationId, actor) {
   return listForCoh(nomination.cycle_id)
 }
 
-// COH Choice employee: an active permanent employee with at least 3 years in the center. Local
-// EMIS data is incomplete, so an employee with no Department work experience in their PDS is
-// still offered, marked for checking; only a known shorter service rules them out.
+// COH Choice employees: active permanent (and, separately, COS) employees with at least 3 years in
+// the center. Local EMIS data is incomplete, so an employee with no Department work experience in
+// their PDS is still offered, marked for checking; only a known shorter service rules them out.
+// Committee members can be any active employee.
 async function listChoiceCandidates() {
-  const permanent = (await listActiveEmployees()).filter((employee) => employee.employment_status === 'permanent')
-  const pds = await getPdsRecords(permanent.map((employee) => employee.id))
+  const active = await listActiveEmployees()
+  const eligible = active.filter((employee) => ['permanent', 'cos'].includes(employee.employment_status))
+  const pds = await getPdsRecords(eligible.map((employee) => employee.id))
   const today = todayString()
-  const employees = permanent
+  const withService = eligible
     .map((employee) => {
       const service = summarizeService(pds.get(employee.id)?.workExperience ?? [], today)
       return {
         id: employee.id,
         name: employee.name,
+        employment_status: employee.employment_status,
         position_title: employee.position_title,
         section_name: employee.section_name,
         years_of_service: service?.years ?? null,
@@ -224,13 +249,19 @@ async function listChoiceCandidates() {
     .filter((employee) => employee.meets_service)
     .map(({ meets_service: _meets, ...employee }) => employee)
   const sections = (await listSections()).map((section) => ({ id: section.id, name: section.name, division_name: section.division_name }))
-  return { min_years: MIN_YEARS_OF_SERVICE, employees, sections }
+  return {
+    min_years: MIN_YEARS_OF_SERVICE,
+    employees: withService.filter((employee) => employee.employment_status === 'permanent'),
+    cos_employees: withService.filter((employee) => employee.employment_status === 'cos'),
+    all_employees: active.map((employee) => ({ id: employee.id, name: employee.name, section_name: employee.section_name })),
+    sections,
+  }
 }
 
 async function setCohChoice(body, actor) {
   const cycle = await getCycle(Number(body?.cycle_id))
   const type = body?.choice_type
-  if (!CHOICE_TYPES.includes(type)) throw new HttpError(400, 'Choose a section or an employee.')
+  if (!CHOICE_TYPES.includes(type)) throw new HttpError(400, 'Choose a section, an employee or a committee.')
   const remarks = String(body?.remarks ?? '').trim().slice(0, 2000) || null
   const row = { cycle_id: cycle.id, choice_type: type, remarks, chosen_by: actor.id, chosen_at: new Date() }
 
@@ -238,12 +269,26 @@ async function setCohChoice(body, actor) {
     const section = (await listSections()).find((item) => item.id === Number(body.section_id))
     if (!section) throw new HttpError(400, 'Choose an active section.')
     row.section_id = section.id
+  } else if (type === 'committee') {
+    const name = String(body?.committee_name ?? '').trim()
+    if (!name) throw new HttpError(400, 'Enter the name of the committee.')
+    if (name.length > 255) throw new HttpError(400, 'The committee name is too long.')
+    const requested = Array.isArray(body?.committee_members) ? [...new Set(body.committee_members.map(String))] : []
+    const active = new Set((await listActiveEmployees()).map((employee) => employee.id))
+    if (requested.some((id) => !active.has(id))) throw new HttpError(400, 'Committee members must be active employees.')
+    if (requested.includes(actor.id)) throw new HttpError(403, 'You cannot choose a committee you are a member of.')
+    row.committee_name = name
+    row.committee_members = requested.length > 0 ? JSON.stringify(requested) : null
   } else {
+    const status = CHOICE_STATUSES[type]
     const employee = await getEmployee(String(body.employee_id ?? ''))
-    if (!employee?.is_active || employee.employment_status !== 'permanent') throw new HttpError(400, 'Choose an active permanent employee.')
+    if (!employee?.is_active || employee.employment_status !== status) {
+      throw new HttpError(400, `Choose an active ${STATUS_LABELS[status]} employee.`)
+    }
     if (employee.id === actor.id) throw new HttpError(403, 'You cannot choose yourself.')
     const candidates = await listChoiceCandidates()
-    if (!candidates.employees.some((candidate) => candidate.id === employee.id)) {
+    const pool = type === 'employee' ? candidates.employees : candidates.cos_employees
+    if (!pool.some((candidate) => candidate.id === employee.id)) {
       throw new HttpError(400, `${employee.name} has under ${MIN_YEARS_OF_SERVICE} years in the center.`)
     }
     row.employee_id = employee.id
@@ -252,7 +297,7 @@ async function setCohChoice(body, actor) {
   try {
     await db.query('INSERT INTO praise_coh_choices SET ?', [row])
   } catch (error) {
-    if (error.code === 'ER_DUP_ENTRY') throw new HttpError(409, `The COH Choice ${type} for this cycle has already been chosen. Reload the page.`)
+    if (error.code === 'ER_DUP_ENTRY') throw new HttpError(409, 'This COH Choice for this cycle has already been chosen. Reload the page.')
     throw error
   }
   return listForCoh(cycle.id)
@@ -286,6 +331,7 @@ module.exports = {
   listAwarding,
   listChoiceCandidates,
   listForCoh,
+  parseMembers,
   recordConferment,
   selectWinner,
   setCohChoice,

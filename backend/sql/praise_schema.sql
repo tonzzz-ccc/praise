@@ -162,15 +162,19 @@ CREATE TABLE IF NOT EXISTS praise_screening_scores (
   CONSTRAINT fk_praise_score_member FOREIGN KEY (committee_member_id) REFERENCES praise_committee_members (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
--- COH Choice: the Chief of Hospital's own two awardees per cycle, chosen without a nomination:
--- one section (no conditions) and one permanent employee with at least 3 years in the center.
+-- COH Choice: the Chief of Hospital's own awardees per cycle, chosen without a nomination: one
+-- section (no conditions), one permanent and one COS employee (choice_type 'employee' and 'cos')
+-- with at least 3 years in the center, and one committee of the center (a name typed in, with an
+-- optional JSON list of member employee IDs in committee_members).
 -- employee_id references emis.users.user_id; section_id references emis.reference_sections.id.
 CREATE TABLE IF NOT EXISTS praise_coh_choices (
   id INT AUTO_INCREMENT PRIMARY KEY,
   cycle_id INT NOT NULL,
-  choice_type ENUM('section', 'employee') NOT NULL,
+  choice_type ENUM('section', 'employee', 'cos', 'committee') NOT NULL,
   employee_id VARCHAR(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL,
   section_id INT NULL,
+  committee_name VARCHAR(255) NULL,
+  committee_members JSON NULL,
   remarks TEXT NULL,
   chosen_by VARCHAR(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL,
   chosen_at DATETIME NOT NULL,

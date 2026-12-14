@@ -157,8 +157,8 @@ CREATE TABLE IF NOT EXISTS praise_committee_members (
   CONSTRAINT fk_praise_committee_user FOREIGN KEY (employee_id) REFERENCES users (user_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
--- Committee screening: one row per committee member per nomination. scores holds 0-100 per
--- criterion; the weighted total and averages are worked out from the award's criteria_weights.
+-- Committee screening: one row per committee member per nomination. scores holds 0-4 per
+-- criterion (official rating matrix); the weighted total and averages are worked out from the award's criteria_weights.
 CREATE TABLE IF NOT EXISTS praise_screening_scores (
   id INT AUTO_INCREMENT PRIMARY KEY,
   nomination_id INT NOT NULL,
@@ -171,15 +171,19 @@ CREATE TABLE IF NOT EXISTS praise_screening_scores (
   CONSTRAINT fk_praise_score_member FOREIGN KEY (committee_member_id) REFERENCES praise_committee_members (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
--- COH Choice: the Chief of Hospital's own two awardees per cycle, chosen without a nomination:
--- one section (no conditions) and one permanent employee with at least 3 years in the center.
+-- COH Choice: the Chief of Hospital's own awardees per cycle, chosen without a nomination: one
+-- section (no conditions), one permanent and one COS employee (choice_type 'employee' and 'cos')
+-- with at least 3 years in the center, and one committee of the center (a name typed in, with an
+-- optional JSON list of member employee IDs in committee_members).
 -- employee_id references emis.users.user_id; section_id references emis.reference_sections.id.
 CREATE TABLE IF NOT EXISTS praise_coh_choices (
   id INT AUTO_INCREMENT PRIMARY KEY,
   cycle_id INT NOT NULL,
-  choice_type ENUM('section', 'employee') NOT NULL,
+  choice_type ENUM('section', 'employee', 'cos', 'committee') NOT NULL,
   employee_id VARCHAR(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL,
   section_id INT NULL,
+  committee_name VARCHAR(255) NULL,
+  committee_members JSON NULL,
   remarks TEXT NULL,
   chosen_by VARCHAR(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL,
   chosen_at DATETIME NOT NULL,
@@ -341,6 +345,15 @@ PREPARE s FROM @stmt; EXECUTE s; DEALLOCATE PREPARE s;
 SET @missing = (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'praise_coh_choices' AND column_name = 'certificate_released_on') = 0;
 SET @stmt = IF(@missing, 'ALTER TABLE praise_coh_choices ADD COLUMN `certificate_released_on` DATE NULL AFTER conferment_recorded_by', 'DO 0');
 PREPARE s FROM @stmt; EXECUTE s; DEALLOCATE PREPARE s;
+SET @missing = (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'praise_coh_choices' AND column_name = 'choice_type' AND column_type LIKE '%''committee''%') = 0;
+SET @stmt = IF(@missing, 'ALTER TABLE praise_coh_choices MODIFY COLUMN choice_type ENUM(\'section\', \'employee\', \'cos\', \'committee\') NOT NULL', 'DO 0');
+PREPARE s FROM @stmt; EXECUTE s; DEALLOCATE PREPARE s;
+SET @missing = (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'praise_coh_choices' AND column_name = 'committee_name') = 0;
+SET @stmt = IF(@missing, 'ALTER TABLE praise_coh_choices ADD COLUMN `committee_name` VARCHAR(255) NULL AFTER section_id', 'DO 0');
+PREPARE s FROM @stmt; EXECUTE s; DEALLOCATE PREPARE s;
+SET @missing = (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'praise_coh_choices' AND column_name = 'committee_members') = 0;
+SET @stmt = IF(@missing, 'ALTER TABLE praise_coh_choices ADD COLUMN `committee_members` JSON NULL AFTER committee_name', 'DO 0');
+PREPARE s FROM @stmt; EXECUTE s; DEALLOCATE PREPARE s;
 SET @missing = (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'praise_award_cycles' AND column_name = 'budget') = 0;
 SET @stmt = IF(@missing, 'ALTER TABLE praise_award_cycles ADD COLUMN `budget` DECIMAL(12, 2) NULL AFTER ceremony_date', 'DO 0');
 PREPARE s FROM @stmt; EXECUTE s; DEALLOCATE PREPARE s;
@@ -443,6 +456,8 @@ INSERT IGNORE INTO praise_access_roles SET `code` = 'coh', `name` = 'Chief of Ho
 INSERT IGNORE INTO praise_role_permissions (role_id, permission_key) SELECT id, 'dashboard' FROM praise_access_roles WHERE code IN ('coh') AND @is_new;
 INSERT IGNORE INTO praise_role_permissions (role_id, permission_key) SELECT id, 'coh_approval' FROM praise_access_roles WHERE code IN ('coh') AND @is_new;
 INSERT IGNORE INTO praise_role_permissions (role_id, permission_key) SELECT id, 'coh_approval.decide' FROM praise_access_roles WHERE code IN ('coh') AND @is_new;
+INSERT IGNORE INTO praise_role_permissions (role_id, permission_key) SELECT id, 'coh_choice' FROM praise_access_roles WHERE code IN ('coh') AND @is_new;
+INSERT IGNORE INTO praise_role_permissions (role_id, permission_key) SELECT id, 'coh_choice.decide' FROM praise_access_roles WHERE code IN ('coh') AND @is_new;
 SET @is_new = NOT EXISTS (SELECT 1 FROM praise_access_roles WHERE code = 'nominator');
 INSERT IGNORE INTO praise_access_roles SET `code` = 'nominator', `name` = 'Nominator';
 INSERT IGNORE INTO praise_role_permissions (role_id, permission_key) SELECT id, 'dashboard' FROM praise_access_roles WHERE code IN ('nominator') AND @is_new;

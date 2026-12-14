@@ -16,7 +16,7 @@ const {
 const { awardCategories, awardCycles } = require('./awardSeed')
 const { awardingColumns } = require('./awardingColumns')
 const { emisBrandingColumns } = require('./emisBrandingColumns')
-const { certificateColumn, cycleBudgetColumn, releaseColumns, releaseTables } = require('./releaseColumns')
+const { certificateColumn, cohChoiceColumns, cohChoiceTypes, cycleBudgetColumn, releaseColumns, releaseTables } = require('./releaseColumns')
 
 async function main() {
   // PRAISE now lives inside the EMIS database. The praise_* tables reference EMIS tables
@@ -125,6 +125,15 @@ async function main() {
   const [certificate] = await connection.query('SHOW COLUMNS FROM praise_coh_choices LIKE ?', [certificateName])
   if (certificate.length === 0) {
     await connection.query(`ALTER TABLE praise_coh_choices ADD COLUMN ${mysql.escapeId(certificateName)} ${certificateDefinition}`)
+  }
+  // Databases created before the COS employee and committee COH Choice picks.
+  const [choiceType] = await connection.query("SHOW COLUMNS FROM praise_coh_choices LIKE 'choice_type'")
+  if (!choiceType[0].Type.includes("'committee'")) {
+    await connection.query(`ALTER TABLE praise_coh_choices MODIFY COLUMN choice_type ${cohChoiceTypes}`)
+  }
+  for (const [name, definition] of cohChoiceColumns) {
+    const [found] = await connection.query('SHOW COLUMNS FROM praise_coh_choices LIKE ?', [name])
+    if (found.length === 0) await connection.query(`ALTER TABLE praise_coh_choices ADD COLUMN ${mysql.escapeId(name)} ${definition}`)
   }
   const [budgetName, budgetDefinition] = cycleBudgetColumn
   const [budgetColumn] = await connection.query('SHOW COLUMNS FROM praise_award_cycles LIKE ?', [budgetName])

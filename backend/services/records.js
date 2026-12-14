@@ -7,7 +7,13 @@ const { todayString } = require('./eligibility')
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/
 const KINDS = ['nomination', 'coh_choice']
-const COH_CHOICE_NAMES = { section: 'COH Choice Award (Section)', employee: 'COH Choice Award (Employee)' }
+const COH_CHOICE_NAMES = {
+  section: 'COH Choice Award (Section)',
+  employee: 'COH Choice Award (Permanent Employee)',
+  cos: 'COH Choice Award (COS Employee)',
+  committee: 'COH Choice Award (Committee)',
+}
+const COH_CHOICE_ORDER = "FIELD(choice_type, 'section', 'committee', 'employee', 'cos')"
 
 // Statuses a nomination has after passing validation, and after reaching the shortlist.
 const PASSED_VALIDATION = ['validated', 'shortlisted', 'not_selected', 'endorsed', 'awarded']
@@ -34,7 +40,7 @@ const releaseFields = (row, nameOf) => ({
 async function listAwardees(cycle, lookups) {
   const nameOf = (id) => lookups.names.get(id) ?? id
   const [winners] = await db.query("SELECT * FROM praise_nominations WHERE cycle_id = ? AND status = 'awarded'", [cycle.id])
-  const [choices] = await db.query('SELECT * FROM praise_coh_choices WHERE cycle_id = ? ORDER BY choice_type DESC', [cycle.id])
+  const [choices] = await db.query(`SELECT * FROM praise_coh_choices WHERE cycle_id = ? ORDER BY ${COH_CHOICE_ORDER}`, [cycle.id])
 
   const awardees = []
   for (const row of winners) {
@@ -69,8 +75,13 @@ async function listAwardees(cycle, lookups) {
       sort: Number.MAX_SAFE_INTEGER,
       award_name: COH_CHOICE_NAMES[row.choice_type],
       nominee_type: row.choice_type === 'section' ? 'section' : 'individual',
-      awardee_name: row.choice_type === 'section' ? lookups.sections.get(row.section_id) : nameOf(row.employee_id),
-      unit_name: employee?.section_name ?? null,
+      awardee_name:
+        row.choice_type === 'section'
+          ? lookups.sections.get(row.section_id)
+          : row.choice_type === 'committee'
+            ? row.committee_name
+            : nameOf(row.employee_id),
+      unit_name: row.choice_type === 'committee' ? 'Committee' : (employee?.section_name ?? null),
       position_title: employee?.position_title ?? null,
       nominator_name: 'Chief of Hospital',
       // COH Choice awardees receive a certificate, with no plaque or cash grant.

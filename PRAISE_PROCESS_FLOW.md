@@ -136,8 +136,9 @@ Role permissions are seeded by `backend/scripts/accessSeed.js` and can be change
    ONE winner per award overall (not one per Dangal level).
    - picked -> status: awarded
    - not picked -> status: not_selected
-   COH Choice: the COH also picks, without a nomination, one section (any section, no conditions)
-   and one permanent employee with at least 3 years in the center (praise_coh_choices).
+   COH Choice: the COH also picks, without a nomination, one section (any section, no conditions),
+   one permanent employee and one COS employee with at least 3 years in the center, and one
+   committee of the center (name typed in, members optional) (praise_coh_choices).
         |
         v
 9. CONFERMENT AND RELEASES (Records page)
@@ -171,7 +172,7 @@ Only these can be nominated. The official nomination forms are the source for wh
 | SULONG_KALINANGAN | Sulong Kalinangan | individual | permanent and COS | yes | none |
 | GAWAD_HIRAYA | Gawad Hiraya | individual | permanent and COS | yes | none |
 
-Not nominated, chosen by the COH: **COH Choice** (one section + one permanent employee with 3+ years in the center). Certificate only.
+Not nominated, chosen by the COH: **COH Choice** (one section, one permanent employee and one COS employee with 3+ years in the center, and one committee). Certificate only.
 
 The starting categories, their descriptions and behavioral indicators are seeded by `backend/scripts/awardSeed.js` and can be edited on the Award Categories page.
 
@@ -229,7 +230,7 @@ Business rules enforced in application code (`backend/services/`): eligibility c
 | Screening | Done. 0-4 rating matrix, results for the Secretariat, finalize per award/level |
 | Endorsement | Done |
 | COH Approval | Done. One winner per endorsed award |
-| COH Choice | Done. Own page: the COH Choice section and employee (certificate only) |
+| COH Choice | Done. Own page: the COH Choice section, permanent employee, COS employee and committee (certificate only) |
 | Records | Done. Conferment dates, plaque/grant/certificate releases |
 | Reports | Done. Print and Excel export |
 | System Settings | Done. Cycles, branding (texts and logos), Access Management with "Preview as" |

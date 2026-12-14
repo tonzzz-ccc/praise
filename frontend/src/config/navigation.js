@@ -83,8 +83,8 @@ export const navigation = [
         path: '/coh-choice',
         label: 'COH Choice',
         icon: StarOutlined,
-        description: 'The COH Choice awardees for each cycle: one section and one permanent employee, certificate only.',
-        features: [{ key: 'coh_choice.decide', label: 'Pick the COH Choice', cohOnly: true, description: 'Choose the COH Choice section and employee.' }],
+        description: 'The COH Choice awardees for each cycle: one section, one permanent employee, one COS employee and one committee, certificate only.',
+        features: [{ key: 'coh_choice.decide', label: 'Pick the COH Choice', cohOnly: true, description: 'Choose the COH Choice section, employees and committee.' }],
       },
       {
         key: 'committee',

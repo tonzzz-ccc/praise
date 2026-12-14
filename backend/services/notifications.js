@@ -278,22 +278,38 @@ const winnerSelected = safely(async function winnerSelected(nominationId, actor)
   })
 })
 
+// Who receives a COH Choice award: the employee, the section's active employees, or the
+// committee's listed members.
+async function choiceRecipients(choice) {
+  if (choice.employee_id) return [choice.employee_id]
+  if (choice.choice_type === 'committee') {
+    const { parseMembers } = require('./awarding')
+    return parseMembers(choice.committee_members)
+  }
+  const [members] = await db.query("SELECT user_id FROM users WHERE section_id = ? AND is_active = 1 AND type = 'Employee'", [choice.section_id])
+  return members.map((member) => member.user_id)
+}
+
+const CHOICE_LABELS = { section: 'section', employee: 'permanent employee', cos: 'COS employee', committee: 'committee' }
+
 const cohChoiceMade = safely(async function cohChoiceMade({ cycle_id: cycleId, choice_type: type }, actor) {
   const [[choice]] = await db.query('SELECT * FROM praise_coh_choices WHERE cycle_id = ? AND choice_type = ?', [Number(cycleId), type])
   if (!choice) return
   const name =
     type === 'section'
       ? (await listSections()).find((section) => section.id === choice.section_id)?.name
-      : (await getEmployeeNames()).get(choice.employee_id)
+      : type === 'committee'
+        ? choice.committee_name
+        : (await getEmployeeNames()).get(choice.employee_id)
   await notify({
     permissions: ['endorsement.manage'],
     actor,
     type: 'coh_choice',
     title: 'COH Choice awardee chosen',
-    message: `The Chief of Hospital chose ${name ?? 'an awardee'} for the COH Choice ${type} award.`,
+    message: `The Chief of Hospital chose ${name ?? 'an awardee'} for the COH Choice ${CHOICE_LABELS[type] ?? type} award.`,
     link: '/endorsement',
   })
-  if (type === 'employee') {
+  if (choice.employee_id) {
     await notify({
       recipients: [choice.employee_id],
       actor,
@@ -301,10 +317,17 @@ const cohChoiceMade = safely(async function cohChoiceMade({ cycle_id: cycleId, c
       title: 'Congratulations, you won a PRAISE award',
       message: 'The Chief of Hospital chose you for the COH Choice award. The Secretariat will announce the conferment date.',
     })
-  } else {
-    const [members] = await db.query("SELECT user_id FROM users WHERE section_id = ? AND is_active = 1 AND type = 'Employee'", [choice.section_id])
+  } else if (type === 'committee') {
     await notify({
-      recipients: members.map((member) => member.user_id),
+      recipients: await choiceRecipients(choice),
+      actor,
+      type: 'award_won',
+      title: 'Congratulations, your committee won a PRAISE award',
+      message: `The Chief of Hospital chose your committee, ${name}, for the COH Choice award. The Secretariat will announce the conferment date.`,
+    })
+  } else {
+    await notify({
+      recipients: await choiceRecipients(choice),
       actor,
       type: 'award_won',
       title: 'Congratulations, your section won a PRAISE award',
@@ -328,12 +351,7 @@ const confermentRecorded = safely(async function confermentRecorded(body, actor)
     const [[choice]] = await db.query('SELECT * FROM praise_coh_choices WHERE id = ?', [Number(body.id)])
     if (!choice) return
     award = 'the COH Choice award'
-    if (choice.employee_id) {
-      recipients = [choice.employee_id]
-    } else {
-      const [members] = await db.query("SELECT user_id FROM users WHERE section_id = ? AND is_active = 1 AND type = 'Employee'", [choice.section_id])
-      recipients = members.map((member) => member.user_id)
-    }
+    recipients = await choiceRecipients(choice)
   }
   await notify({
     recipients,
@@ -354,12 +372,7 @@ const releaseRecorded = safely(async function releaseRecorded({ newly, awardee, 
     recipients = await awardeesOf(await describeNomination(awardee.id))
   } else {
     const [[choice]] = await db.query('SELECT * FROM praise_coh_choices WHERE id = ?', [awardee.id])
-    if (choice.employee_id) {
-      recipients = [choice.employee_id]
-    } else {
-      const [members] = await db.query("SELECT user_id FROM users WHERE section_id = ? AND is_active = 1 AND type = 'Employee'", [choice.section_id])
-      recipients = members.map((member) => member.user_id)
-    }
+    recipients = await choiceRecipients(choice)
   }
   const parts = []
   if (newly.plaque) parts.push('your plaque')

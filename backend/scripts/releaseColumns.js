@@ -15,6 +15,13 @@ const releaseTables = ['praise_nominations', 'praise_coh_choices']
 // COH Choice awardees get a certificate, not a plaque or grant.
 const certificateColumn = ['certificate_released_on', 'DATE NULL AFTER conferment_recorded_by']
 
+// The COS employee and committee COH Choice picks.
+const cohChoiceTypes = "ENUM('section', 'employee', 'cos', 'committee') NOT NULL"
+const cohChoiceColumns = [
+  ['committee_name', 'VARCHAR(255) NULL AFTER section_id'],
+  ['committee_members', 'JSON NULL AFTER committee_name'],
+]
+
 const cycleBudgetColumn = ['budget', 'DECIMAL(12, 2) NULL AFTER ceremony_date']
 
-module.exports = { certificateColumn, cycleBudgetColumn, releaseColumns, releaseTables }
+module.exports = { certificateColumn, cohChoiceColumns, cohChoiceTypes, cycleBudgetColumn, releaseColumns, releaseTables }

@@ -21,7 +21,7 @@ const {
 const { awardCategories, awardCycles } = require('./awardSeed')
 const { awardingColumns } = require('./awardingColumns')
 const { emisBrandingColumns } = require('./emisBrandingColumns')
-const { certificateColumn, cycleBudgetColumn, releaseColumns, releaseTables } = require('./releaseColumns')
+const { certificateColumn, cohChoiceColumns, cohChoiceTypes, cycleBudgetColumn, releaseColumns, releaseTables } = require('./releaseColumns')
 
 const out = []
 const sql = (text, values) => out.push(values ? format(text, values) : text)
@@ -92,6 +92,13 @@ alterIfMissing(
   tableHas('praise_coh_choices', 'column', certificateColumn[0]),
   `ALTER TABLE praise_coh_choices ADD COLUMN \`${certificateColumn[0]}\` ${certificateColumn[1]}`,
 )
+alterIfMissing(
+  "SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'praise_coh_choices' AND column_name = 'choice_type' AND column_type LIKE '%''committee''%'",
+  `ALTER TABLE praise_coh_choices MODIFY COLUMN choice_type ${cohChoiceTypes}`,
+)
+for (const [name, definition] of cohChoiceColumns) {
+  alterIfMissing(tableHas('praise_coh_choices', 'column', name), `ALTER TABLE praise_coh_choices ADD COLUMN \`${name}\` ${definition}`)
+}
 alterIfMissing(
   tableHas('praise_award_cycles', 'column', cycleBudgetColumn[0]),
   `ALTER TABLE praise_award_cycles ADD COLUMN \`${cycleBudgetColumn[0]}\` ${cycleBudgetColumn[1]}`,
