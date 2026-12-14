@@ -1,8 +1,11 @@
 const { db } = require('../config/db')
 const { getEmployee, getEmployeeNames } = require('./emis')
-const { HttpError } = require('./nominations')
+const { HttpError, conflictKey, listAwardConflicts, listCategories } = require('./nominations')
 
-// Fixed seats per cycle. A relieved member keeps their seat; the rest of the committee proceeds.
+// Fixed seats per cycle. Nobody is relieved or replaced for a conflict of interest: a member who
+// is nominated, or whose section is nominated, keeps their seat and role and is only excluded from
+// that award (listAwardConflicts in services/nominations.js; client request, 2026-12-14).
+// 'relieved' remains only on records made before that change.
 const SEATS = { chair: 1, secretariat: 3, member: 5 }
 const ROLES = Object.keys(SEATS)
 const ROLE_NAMES = { chair: 'Chairperson', secretariat: 'Secretariat member', member: 'Member' }
@@ -13,28 +16,23 @@ async function getMember(id) {
   return member
 }
 
-async function listMembers(cycleId) {
+// Whoever manages the committee also sees the awards each member is excluded from. Others do not,
+// since it would tell them who is nominated.
+async function listMembers(cycleId, canManage = false) {
   const [rows] = await db.query(
     "SELECT * FROM praise_committee_members WHERE cycle_id = ? ORDER BY FIELD(role, 'chair', 'secretariat', 'member'), id",
     [cycleId],
   )
   const names = await getEmployeeNames()
   const nameOf = (employeeId) => names.get(employeeId) ?? employeeId
+  const conflicts = canManage && rows.length > 0 ? await listAwardConflicts([Number(cycleId)]) : new Set()
+  const categories = conflicts.size > 0 ? await listCategories() : []
+  const excludedFrom = (row) =>
+    categories
+      .filter((category) => conflicts.has(conflictKey(row.cycle_id, category.id, row.employee_id)))
+      .map((category) => category.name)
 
-  return rows.map((row) => ({ ...row, name: nameOf(row.employee_id) }))
-}
-
-async function assertNotNominated(cycleId, employeeId) {
-  const [[nomination]] = await db.query(
-    `SELECT n.id FROM praise_nominations n
-     LEFT JOIN praise_nomination_members m ON m.nomination_id = n.id AND m.employee_id = ?
-     WHERE n.cycle_id = ? AND n.status NOT IN ('draft', 'disqualified', 'closed') AND (n.employee_id = ? OR m.employee_id IS NOT NULL)
-     LIMIT 1`,
-    [employeeId, cycleId, employeeId],
-  )
-  if (nomination) {
-    throw new HttpError(409, 'This employee, or their section, is nominated in this cycle, so they cannot join its committee.')
-  }
+  return rows.map((row) => ({ ...row, name: nameOf(row.employee_id), ...(canManage && { excluded_from: excludedFrom(row) }) }))
 }
 
 async function assertSeatOpen(cycleId, role) {
@@ -56,7 +54,6 @@ async function addMember(body) {
 
   const employee = body.employee_id ? await getEmployee(body.employee_id) : null
   if (!employee?.is_active) throw new HttpError(400, 'Select an active employee.')
-  await assertNotNominated(cycleId, employee.id)
   await assertSeatOpen(cycleId, body.role)
 
   try {
@@ -74,28 +71,11 @@ async function addMember(body) {
   }
 }
 
-async function relieveMember(id, body) {
-  const reason = String(body.reason ?? '').trim()
-  if (!reason || reason.length > 255) throw new HttpError(400, 'Enter a reason of up to 255 characters.')
-
-  const [result] = await db.query(
-    "UPDATE praise_committee_members SET status = 'relieved', relieved_reason = ?, relieved_at = NOW() WHERE id = ? AND status = 'active'",
-    [reason, id],
-  )
-  if (result.affectedRows === 0) {
-    await getMember(id)
-    throw new HttpError(409, 'This member has already been relieved.')
-  }
-  return getMember(id)
-}
-
-// Undoes a relief (e.g. one made by mistake). Refused while the member, or their section, is
-// still in a live nomination this cycle, since a nominee cannot sit on the committee. Screening
+// Returns a member relieved before relief was removed (2026-12-14) to the committee. Screening
 // already done by the rest of the committee is kept; the member takes part from here on.
 async function reinstateMember(id) {
   const member = await getMember(id)
   if (member.status !== 'relieved') throw new HttpError(409, 'This member is not relieved.')
-  await assertNotNominated(member.cycle_id, member.employee_id)
 
   await db.query(
     "UPDATE praise_committee_members SET status = 'active', relieved_reason = NULL, relieved_at = NULL WHERE id = ? AND status = 'relieved'",
@@ -113,10 +93,10 @@ async function removeMember(id) {
     await db.query('DELETE FROM praise_committee_members WHERE id = ?', [id])
   } catch (error) {
     if (error.code === 'ER_ROW_IS_REFERENCED_2') {
-      throw new HttpError(409, 'This member has already scored nominees, so they stay on record. Relieve them instead.')
+      throw new HttpError(409, 'This member has already scored nominees, so they stay on record.')
     }
     throw error
   }
 }
 
-module.exports = { SEATS, addMember, listMembers, reinstateMember, relieveMember, removeMember }
+module.exports = { SEATS, addMember, listMembers, reinstateMember, removeMember }

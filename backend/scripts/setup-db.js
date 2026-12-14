@@ -234,6 +234,18 @@ async function main() {
     }
   }
 
+  // Databases from before the per-award conflict-of-interest rule (2026-12-14). Members the system
+  // relieved for the whole cycle because they or their section were nominated return to the
+  // committee; they are now excluded only from the award concerned. Members relieved by hand stay
+  // relieved (the Committee page can reinstate them).
+  const [exclusionStep] = await connection.query('INSERT IGNORE INTO praise_setup_steps SET ?', { name: 'award_level_exclusion' })
+  if (exclusionStep.affectedRows) {
+    await connection.query(
+      "UPDATE praise_committee_members SET status = 'active', relieved_reason = NULL, relieved_at = NULL WHERE status = 'relieved' AND relieved_reason IN (?)",
+      [['Nominated, or their section is nominated, in this cycle', 'Nominated for an award in this cycle']],
+    )
+  }
+
   await connection.end()
   console.log(`Database ${dbName} is ready.`)
 }

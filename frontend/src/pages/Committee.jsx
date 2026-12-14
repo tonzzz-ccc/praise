@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Alert, Button, Form, Input, Modal, Popconfirm, Select, Tag } from 'antd'
-import { CrownOutlined, DeleteOutlined, PlusOutlined, SearchOutlined, SolutionOutlined, StopOutlined, UndoOutlined, UserOutlined } from '@ant-design/icons'
+import { CrownOutlined, DeleteOutlined, PlusOutlined, SearchOutlined, SolutionOutlined, UndoOutlined, UserOutlined } from '@ant-design/icons'
 import { CardGrid, CardGroup } from '../components/CardList'
 import PageHeader from '../components/PageHeader'
 import { useAccess } from '../hooks/useAccess'
@@ -12,7 +12,6 @@ import {
   listCycles,
   listEmployees,
   reinstateCommitteeMember,
-  relieveCommitteeMember,
   removeCommitteeMember,
 } from '../services/api'
 import './Committee.css'
@@ -82,48 +81,11 @@ function AddMemberModal({ open, cycleId, members, role, onCancel, onAdded }) {
   )
 }
 
-function RelieveModal({ member, onCancel, onRelieved }) {
-  const [form] = Form.useForm()
-  const [error, setError] = useState(null)
-  const [saving, setSaving] = useState(false)
-
-  async function submit({ reason }) {
-    setSaving(true)
-    setError(null)
-    try {
-      await relieveCommitteeMember(member.id, reason)
-      form.resetFields()
-      onRelieved()
-    } catch (saveError) {
-      setError(saveError.message)
-    }
-    setSaving(false)
-  }
-
-
-  return (
-    <Modal
-      open={Boolean(member)}
-      title={`Relieve ${member?.name ?? ''}?`}
-      okText="Relieve"
-      okButtonProps={{ danger: true, loading: saving }}
-      onOk={() => form.submit()}
-      onCancel={onCancel}
-    >
-      <p>The rest of the committee will continue the evaluation without them.</p>
-      {error && <Alert type="error" title={error} style={{ marginBottom: 16 }} />}
-      <Form form={form} layout="vertical" onFinish={submit}>
-        <Form.Item name="reason" label="Reason" rules={[{ required: true, message: 'Enter a reason.' }, { max: 255 }]}>
-          <Input />
-        </Form.Item>
-      </Form>
-    </Modal>
-  )
-}
-
 const roleIcons = { chair: <CrownOutlined />, secretariat: <SolutionOutlined />, member: <UserOutlined /> }
 
-function MemberCard({ member, canManage, onRelieve, onRemove, onReinstate }) {
+// A member who is nominated, or whose section is nominated, keeps their seat and is only excluded
+// from that award. 'Relieved' appears only on records made before that rule (2026-12-14).
+function MemberCard({ member, canManage, onRemove, onReinstate }) {
   const relieved = member.status === 'relieved'
   return (
     <article className={`award-card committee-card${relieved ? ' is-inactive' : ''}`}>
@@ -144,6 +106,12 @@ function MemberCard({ member, canManage, onRelieve, onRemove, onReinstate }) {
         <p className="committee-card-note">
           Relieved {formatShortDate(member.relieved_at)}
           {member.relieved_reason && ` · ${member.relieved_reason}`}
+        </p>
+      )}
+
+      {!relieved && member.excluded_from?.length > 0 && (
+        <p className="committee-card-note">
+          Excluded from {member.excluded_from.join(', ')}: they or their section are nominated.
         </p>
       )}
 
@@ -176,9 +144,7 @@ function MemberCard({ member, canManage, onRelieve, onRemove, onReinstate }) {
               Remove
             </Button>
           </Popconfirm>
-          <Button size="small" icon={<StopOutlined />} onClick={() => onRelieve(member)}>
-            Relieve
-          </Button>
+          <span />
         </div>
       )}
     </article>
@@ -215,7 +181,6 @@ export default function Committee() {
   const [chosenCycleId, setChosenCycleId] = useState()
   // false = closed; otherwise the role to preset (null for any role).
   const [adding, setAdding] = useState(false)
-  const [relieving, setRelieving] = useState(null)
   const [actionError, setActionError] = useState(null)
   const [search, setSearch] = useState('')
 
@@ -309,7 +274,7 @@ export default function Committee() {
             >
               <CardGrid className="committee-grid">
                 {shown.map((member) => (
-                  <MemberCard key={member.id} member={member} canManage={canManage} onRelieve={setRelieving} onRemove={remove} onReinstate={reinstate} />
+                  <MemberCard key={member.id} member={member} canManage={canManage} onRemove={remove} onReinstate={reinstate} />
                 ))}
                 {Array.from({ length: vacant }, (_, index) => (
                   <VacantSeat key={`vacant-${index}`} role={role} canManage={canManage && Boolean(cycleId)} onAdd={setAdding} />
@@ -322,27 +287,17 @@ export default function Committee() {
       {query && all.length > 0 && !all.some(matches) && <CardGrid emptyText="No committee members match this search." />}
 
       {canManage && (
-        <>
-          <AddMemberModal
-            open={adding !== false}
-            role={adding || null}
-            cycleId={cycleId}
-            members={all}
-            onCancel={() => setAdding(false)}
-            onAdded={() => {
-              setAdding(false)
-              reload()
-            }}
-          />
-          <RelieveModal
-            member={relieving}
-            onCancel={() => setRelieving(null)}
-            onRelieved={() => {
-              setRelieving(null)
-              reload()
-            }}
-          />
-        </>
+        <AddMemberModal
+          open={adding !== false}
+          role={adding || null}
+          cycleId={cycleId}
+          members={all}
+          onCancel={() => setAdding(false)}
+          onAdded={() => {
+            setAdding(false)
+            reload()
+          }}
+        />
       )}
     </>
   )

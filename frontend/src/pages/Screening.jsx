@@ -248,6 +248,7 @@ export default function Screening() {
       key: 'mine',
       render: (_, row) => {
         if (row.is_own_nomination) return <Typography.Text type="secondary">Your own nomination</Typography.Text>
+        if (row.is_excluded && isMember) return <Typography.Text type="secondary">Excluded from this award</Typography.Text>
         return row.my_total === null ? <Typography.Text type="secondary">Not rated</Typography.Text> : formatPercent(row.my_total)
       },
     },
@@ -257,7 +258,7 @@ export default function Screening() {
             title: 'Scored by',
             key: 'count',
             responsive: ['md'],
-            render: (_, row) => `${row.scores.length} of ${data.active_members}`,
+            render: (_, row) => `${row.scores.length} of ${row.scorers}`,
           },
           { title: 'Average', dataIndex: 'average', render: (value) => (value === null ? '—' : formatPercent(value)) },
           { title: 'Rank', dataIndex: 'rank', responsive: ['sm'], render: (value) => value ?? '—' },
@@ -321,7 +322,9 @@ export default function Screening() {
             const weights = group.rows[0].weights
             const open = group.rows.some((row) => row.status === 'validated')
             // The member's own progress; their own nominations are not theirs to rate.
-            const rateable = group.rows.filter((row) => !row.is_own_nomination)
+            const rateable = group.rows.filter((row) => !row.is_own_nomination && !row.is_excluded)
+            // The member, or their section, is nominated in this award, so they take no part in it.
+            const excluded = isMember && group.rows.some((row) => row.is_excluded)
             const rated = rateable.filter((row) => row.my_total !== null).length
             const showProgress = isMember && open && rateable.length > 0
             return (
@@ -343,6 +346,13 @@ export default function Screening() {
                   </Flex>
                 }
               >
+                {excluded && (
+                  <Alert
+                    type="info"
+                    style={{ marginBottom: 12 }}
+                    title="You, or your section, are nominated for this award, so you take no part in screening it. You can still rate the other awards."
+                  />
+                )}
                 <Flex gap={8} wrap="wrap" style={{ marginBottom: 12 }}>
                   {criteria.map((key) => (
                     <Tag key={key} style={{ margin: 0 }}>

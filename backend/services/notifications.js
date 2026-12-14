@@ -389,16 +389,6 @@ const committeeMemberAdded = safely(async function committeeMemberAdded(member, 
   })
 })
 
-const committeeMemberRelieved = safely(async function committeeMemberRelieved(member, actor) {
-  await notify({
-    recipients: [member.employee_id],
-    actor,
-    type: 'committee_relieved',
-    title: 'You were relieved from the PRAISE Committee',
-    message: `You were relieved from the PRAISE Committee. Reason: ${member.relieved_reason}`,
-  })
-})
-
 const committeeMemberReinstated = safely(async function committeeMemberReinstated(member, actor) {
   await notify({
     recipients: [member.employee_id],
@@ -438,7 +428,6 @@ module.exports = {
   confermentRecorded,
   releaseRecorded,
   committeeMemberAdded,
-  committeeMemberRelieved,
   committeeMemberReinstated,
   accessChanged,
 }

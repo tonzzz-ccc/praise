@@ -91,8 +91,8 @@ router.use(requireLogin)
 
 // Live updates for the whole app: after a successful change, every other open tab is told which kinds
 // of data changed (services/realtime.js), and pages showing that data reload it. The topics listed for
-// each path include the knock-on effects (validating a nomination can relieve a committee member,
-// endorsing moves nominations on, and so on). Notifications have their own push (the bell).
+// each path include the knock-on effects (submitting a nomination can exclude a committee member
+// from an award, endorsing moves nominations on, and so on). Notifications have their own push.
 const CHANGE_TOPICS = {
   categories: ['categories'],
   cycles: ['cycles'],
@@ -175,19 +175,13 @@ router.patch('/categories/:id', requirePermission('award_categories.edit', 'awar
 })
 
 router.get('/committee', requirePermission('committee'), async (req, res) => {
-  res.json(await committee.listMembers(cycleIdFrom(req)))
+  res.json(await committee.listMembers(cycleIdFrom(req), access.hasPermission(req.user, 'committee.manage')))
 })
 
 router.post('/committee', requirePermission('committee.manage'), async (req, res) => {
   const member = await committee.addMember(req.body)
   void notifications.committeeMemberAdded(member, req.user)
   res.status(201).json(member)
-})
-
-router.post('/committee/:id/relieve', requirePermission('committee.manage'), async (req, res) => {
-  const member = await committee.relieveMember(req.params.id, req.body)
-  void notifications.committeeMemberRelieved(member, req.user)
-  res.json(member)
 })
 
 router.post('/committee/:id/reinstate', requirePermission('committee.manage'), async (req, res) => {

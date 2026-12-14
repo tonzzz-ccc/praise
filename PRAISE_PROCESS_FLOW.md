@@ -22,7 +22,7 @@ See also `CLAUDE.md` (rules for developers and AI assistants) and `backend/MIGRA
 |---|---|
 | Admin | Full access to everything; cannot be edited or removed through Access Management. Includes the built-in account set in `backend/.env` |
 | Secretariat | Manage award categories, validate or disqualify nominations, manage the committee, see screening results and finalize the shortlist, endorse to the COH, record conferment dates and plaque/grant/certificate releases, reports |
-| Committee member | Score validated nominees (not their own nomination, and not while relieved) |
+| Committee member | Score validated nominees (not in an award where they or their section are nominated) |
 | Chief of Hospital (COH) | Picks one winner per award from the endorsed nominees, and the COH Choice awardees. Logs in personally; nobody decides on the COH's behalf |
 | Nominator (employee/supervisor) | Create and submit nominations, delete own drafts |
 | Viewer | Read-only dashboard, nominations and reports |
@@ -82,7 +82,8 @@ Role permissions are seeded by `backend/scripts/accessSeed.js` and can be change
         |
         v
 4. SUBMIT TO SECRETARIAT (status: submitted, only within the nomination window)
-   Submitting relieves any committee member who is the nominee or in the nominated section.
+   From here on, a committee member who is the nominee or in the nominated section is excluded
+   from this award (see the conflict rule in step 6).
         |
         v
 5. SECRETARIAT VALIDATION
@@ -95,7 +96,7 @@ Role permissions are seeded by `backend/scripts/accessSeed.js` and can be change
         |     - incomplete_documents (non-submission of complete requirements)
         |     - misrepresentation (false information in form or documents)
         |     - special_favor (nominee asked a Committee member for favor/consideration)
-        |     A committee member relieved because of this nomination is reinstated.
+        |     A committee member excluded only because of this nomination takes part again.
         |
         +-- passes -> VALIDATED (status: validated)
               The nominee's other draft/submitted nominations for the SAME award in this
@@ -115,11 +116,12 @@ Role permissions are seeded by `backend/scripts/accessSeed.js` and can be change
    average is shortlisted; on a tie the Secretariat chooses among the tied nominees.
    - selected -> status: shortlisted
    - not selected -> status: not_selected
-   Conflict rule: if a Committee member, or their section, is nominated, they are automatically
-   relieved (status = relieved) and the rest of the committee proceeds without them. If that
-   nomination is later disqualified, they are reinstated (final rule). A relieved member can also
-   be reinstated by hand on the Committee page (Reinstate), but not while they or their section are
-   still in a live nomination.
+   Conflict rule (client request, 2026-12-14): if a Committee member, or their section, is
+   nominated for an award, they are excluded from that award only: they cannot validate or score
+   its nominations, and any scores they gave in it do not count. They keep their seat and role,
+   take part in every other award, and nobody replaces them. The exclusion lifts once that
+   nomination is disqualified or closed. There is no relief or alternate member arrangement;
+   'relieved' only appears on records made before this rule.
         |
         v
 7. ENDORSE TO CHIEF OF HOSPITAL (status: endorsed)
@@ -209,7 +211,7 @@ PRAISE tables (all in the same database, see `backend/sql/praise_schema.sql` for
 - `praise_access_roles`, `praise_role_permissions`, `praise_user_access`, `praise_user_permission_overrides` (Access Management)
 - `praise_sessions` (login sessions), `praise_notifications` (in-app notifications), `praise_setup_steps`
 
-Business rules enforced in application code (`backend/services/`): eligibility checks, 3-year renomination gap, same-award duplicate closing, committee-member auto-relief and reinstatement, one winner per award, grant amount never above the tier's max_amount.
+Business rules enforced in application code (`backend/services/`): eligibility checks, 3-year renomination gap, same-award duplicate closing, per-award committee conflict-of-interest exclusion, one winner per award, grant amount never above the tier's max_amount.
 
 ## Pages (current state)
 
@@ -220,7 +222,7 @@ Business rules enforced in application code (`backend/services/`): eligibility c
 | Award Categories | Done. Add/edit (no delete), system-generated code. Deactivating hides a category everywhere and keeps its records; only the Secretariat and Admin see and reactivate inactive ones |
 | Nominations list and Nomination form | Done. Live eligibility panel, documents per criterion, nominators can delete their own drafts |
 | Validation | Done. Document checklist, validate or disqualify with reason. Nobody reviews a nomination they are the nominee, nominator or a group member of |
-| Committee | Done. Roster per cycle (1 Chairperson, 3 Secretariat, 5 Members, no alternates), relieve with a reason, reinstate, remove a mistaken entry |
+| Committee | Done. Roster per cycle (1 Chairperson, 3 Secretariat, 5 Members, no alternates), shows the awards each member is excluded from, remove a mistaken entry, reinstate a member relieved before 2026-12-14 |
 | Screening | Done. 0-4 rating matrix, results for the Secretariat, finalize per award/level |
 | Endorsement | Done |
 | COH Approval | Done. One winner per award, COH Choice section and employee |

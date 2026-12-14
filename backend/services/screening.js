@@ -3,8 +3,11 @@ const {
   CRITERIA_KEYS,
   HttpError,
   addNames,
+  conflictKey,
   getNominationRow,
+  hasAwardConflict,
   isOwnNomination,
+  listAwardConflicts,
   loadLookups,
 } = require('./nominations')
 
@@ -35,15 +38,19 @@ async function getMyMembership(cycleId, actor) {
   return member ?? null
 }
 
+// Scores from a member excluded from that award (they or their section are nominated in it) do
+// not count, even if given before the conflict arose.
 async function loadScores(nominationIds) {
   if (nominationIds.length === 0) return []
   const [rows] = await db.query(
-    `SELECT s.*, c.employee_id, c.role FROM praise_screening_scores s
+    `SELECT s.*, c.employee_id, c.role, n.cycle_id, n.category_id FROM praise_screening_scores s
      JOIN praise_committee_members c ON c.id = s.committee_member_id
+     JOIN praise_nominations n ON n.id = s.nomination_id
      WHERE s.nomination_id IN (?) ORDER BY FIELD(c.role, 'chair', 'secretariat', 'member'), c.id`,
     [nominationIds],
   )
-  return rows
+  const conflicts = await listAwardConflicts([...new Set(rows.map((row) => row.cycle_id))])
+  return rows.filter((row) => !conflicts.has(conflictKey(row.cycle_id, row.category_id, row.employee_id)))
 }
 
 // Every member sees their own scores. Only someone allowed to see results (the Secretariat)
@@ -61,10 +68,12 @@ async function listScreening(cycleId, actor, canSeeResults) {
     "SELECT nomination_id, employee_id FROM praise_nomination_members WHERE nomination_id IN (?)",
     [rows.length ? rows.map((row) => row.id) : [0]],
   )
-  const [[{ active }]] = await db.query(
-    "SELECT COUNT(*) AS active FROM praise_committee_members WHERE cycle_id = ? AND status = 'active'",
+  const [activeMembers] = await db.query(
+    "SELECT employee_id FROM praise_committee_members WHERE cycle_id = ? AND status = 'active'",
     [cycle.id],
   )
+  const conflicts = await listAwardConflicts([cycle.id])
+  const isExcluded = (row, employeeId) => conflicts.has(conflictKey(cycle.id, row.category_id, employeeId))
   const lookups = await loadLookups()
   const scores = await loadScores(rows.map((row) => row.id))
   const nameOf = (employeeId) => lookups.names.get(employeeId) ?? employeeId
@@ -76,6 +85,8 @@ async function listScreening(cycleId, actor, canSeeResults) {
       row.employee_id === actor.id ||
       row.nominator_employee_id === actor.id ||
       memberRows.some((member) => member.nomination_id === row.id && member.employee_id === actor.id)
+    // Excluded from this whole award: the member or their section is nominated in it.
+    const excluded = isExcluded(row, actor.id)
     const mine = membership && scores.find((score) => score.nomination_id === row.id && score.committee_member_id === membership.id)
     const all = scores.filter((score) => score.nomination_id === row.id)
     const { form_responses: responses, eligibility_snapshot: _snapshot, ...rest } = addNames(row, lookups)
@@ -88,8 +99,9 @@ async function listScreening(cycleId, actor, canSeeResults) {
       my_scores: mine?.scores ?? null,
       my_remarks: mine?.remarks ?? '',
       my_total: mine ? weightedTotal(mine.scores, weights) : null,
-      can_score: Boolean(membership?.status === 'active' && row.status === 'validated' && !isOwn),
+      can_score: Boolean(membership?.status === 'active' && row.status === 'validated' && !isOwn && !excluded),
       is_own_nomination: isOwn,
+      is_excluded: excluded,
       ...(canSeeResults && {
         scores: all.map((score) => ({
           committee_member_id: score.committee_member_id,
@@ -100,6 +112,10 @@ async function listScreening(cycleId, actor, canSeeResults) {
           total: weightedTotal(score.scores, weights),
         })),
         average: average(all.map((score) => weightedTotal(score.scores, weights))),
+        // Active members who can score this nominee (not excluded from the award, not its nominator).
+        scorers: activeMembers.filter(
+          (member) => !isExcluded(row, member.employee_id) && member.employee_id !== row.nominator_employee_id,
+        ).length,
       }),
     }
   })
@@ -116,7 +132,7 @@ async function listScreening(cycleId, actor, canSeeResults) {
   return {
     cycle,
     membership: membership && { id: membership.id, role: membership.role, status: membership.status },
-    active_members: Number(active),
+    active_members: activeMembers.length,
     criteria: CRITERIA_KEYS,
     rating_max: RATING_MAX,
     nominations,
@@ -142,6 +158,9 @@ async function saveScore(nominationId, body, actor) {
   if (!membership) throw new HttpError(403, 'Only members of this cycle\'s committee can score nominees.')
   if (membership.status !== 'active') throw new HttpError(403, 'You have been relieved from this cycle\'s committee.')
   if (await isOwnNomination(nomination, actor)) throw new HttpError(403, 'You cannot score a nomination you are part of.')
+  if (await hasAwardConflict(nomination, actor.id)) {
+    throw new HttpError(403, 'You, or your section, are nominated for this award, so you take no part in screening it.')
+  }
 
   await db.query(
     'INSERT INTO praise_screening_scores SET ? ON DUPLICATE KEY UPDATE scores = VALUES(scores), remarks = VALUES(remarks)',

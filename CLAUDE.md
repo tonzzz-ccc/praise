@@ -118,12 +118,14 @@ starting data, safe to re-run), `backup-db` (mysqldump into `backend/backups/`),
 
 ### Committee
 - Fixed seats: 1 Chairperson, 3 Secretariat, 5 Members.
-- A member is automatically **relieved** if they or their section is nominated
-  (`relieveNominatedMembers`), and **reinstated** if that nomination is disqualified
-  (`reinstateNominatedMembers`). Both are final rules, not provisional.
-- A relieved member can be **reinstated by hand** (Reinstate on the Committee page,
-  `reinstateMember` in `services/committee.js`; approved 2026-12-02). The server refuses it while
-  they or their section are still in a live nomination.
+- **Conflict of interest is per award** (client request, 2026-12-14; replaces the old relief
+  rule). A member who is nominated, or whose section is nominated, is **excluded from that award
+  only**: they cannot validate or score its nominations, and their scores in it do not count
+  (`listAwardConflicts` / `hasAwardConflict` in `services/nominations.js`). They keep their seat
+  and role, take part in every other award, and **nobody replaces them**. The exclusion lifts when
+  that nomination is disqualified or closed. Do not bring back relief or alternate members.
+- `status = 'relieved'` only remains on records from before 2026-12-14. Those can be reinstated by
+  hand on the Committee page (`reinstateMember`); there is no Relieve action any more.
 
 ### Screening (`services/screening.js`)
 - Official rating matrix: each criterion rated **0–4**, weights **20 / 30 / 30 / 20**. Weights

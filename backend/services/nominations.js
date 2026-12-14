@@ -704,11 +704,6 @@ async function saveNomination(body, id, actor) {
       })
     }
 
-    if (status === 'submitted') {
-      const nominees = employee ? [employee.id] : (eligibility.members ?? []).map((member) => member.employee_id)
-      await relieveNominatedMembers(connection, cycle.id, nominees)
-    }
-
     await connection.commit()
     return getNomination(nominationId, actor)
   } catch (error) {
@@ -719,39 +714,32 @@ async function saveNomination(body, id, actor) {
   }
 }
 
-// A committee member who is nominated, or whose section is nominated, is relieved
-// from the evaluation. The rest of the committee proceeds without them.
-const NOMINATED_REASON = 'Nominated, or their section is nominated, in this cycle'
-// Includes the wording used before section nominations also relieved members.
-const NOMINATED_REASONS = [NOMINATED_REASON, 'Nominated for an award in this cycle']
+// Conflict of interest (client request, 2026-12-14). Someone who is nominated, or whose section is
+// nominated, takes no part in that award in that cycle: they cannot validate or score its
+// nominations, and any scores they gave in it do not count. They keep their committee seat and role,
+// take part in every other award, and nobody replaces them. A disqualified or closed nomination no
+// longer counts, so the exclusion lifts on its own.
+const conflictKey = (cycleId, categoryId, employeeId) => `${cycleId}:${categoryId}:${employeeId}`
+const LIVE_NOMINATION = "n.status NOT IN ('draft', 'disqualified', 'closed')"
 
-async function relieveNominatedMembers(connection, cycleId, employeeIds) {
-  if (employeeIds.length === 0) return
-  await connection.query(
-    "UPDATE praise_committee_members SET status = 'relieved', relieved_reason = ?, relieved_at = NOW() WHERE cycle_id = ? AND employee_id IN (?) AND status = 'active'",
-    [NOMINATED_REASON, cycleId, employeeIds],
+// Every (cycle, award, employee) with a conflict, as conflictKey strings.
+async function listAwardConflicts(cycleIds) {
+  if (cycleIds.length === 0) return new Set()
+  const [rows] = await db.query(
+    `SELECT n.cycle_id, n.category_id, n.employee_id FROM praise_nominations n
+     WHERE n.cycle_id IN (?) AND n.employee_id IS NOT NULL AND ${LIVE_NOMINATION}
+     UNION
+     SELECT n.cycle_id, n.category_id, m.employee_id FROM praise_nominations n
+     JOIN praise_nomination_members m ON m.nomination_id = n.id
+     WHERE n.cycle_id IN (?) AND ${LIVE_NOMINATION}`,
+    [cycleIds, cycleIds],
   )
+  return new Set(rows.map((row) => conflictKey(row.cycle_id, row.category_id, row.employee_id)))
 }
 
-// Once a nomination is disqualified, members relieved because of it return, unless they or
-// their section are still in another live nomination. Members relieved by hand stay relieved.
-// Screening already done is kept; the member only takes part from here on.
-async function reinstateNominatedMembers(nomination) {
-  const [members] = await db.query('SELECT employee_id FROM praise_nomination_members WHERE nomination_id = ?', [nomination.id])
-  const employeeIds = nomination.employee_id ? [nomination.employee_id] : members.map((member) => member.employee_id)
-  if (employeeIds.length === 0) return
-
-  await db.query(
-    `UPDATE praise_committee_members c SET c.status = 'active', c.relieved_reason = NULL, c.relieved_at = NULL
-     WHERE c.cycle_id = ? AND c.employee_id IN (?) AND c.status = 'relieved' AND c.relieved_reason IN (?)
-       AND NOT EXISTS (
-         SELECT 1 FROM praise_nominations n
-         LEFT JOIN praise_nomination_members m ON m.nomination_id = n.id AND m.employee_id = c.employee_id
-         WHERE n.cycle_id = c.cycle_id AND n.status NOT IN ('draft', 'disqualified', 'closed')
-           AND (n.employee_id = c.employee_id OR m.employee_id IS NOT NULL)
-       )`,
-    [nomination.cycle_id, employeeIds, NOMINATED_REASONS],
-  )
+async function hasAwardConflict(nomination, employeeId) {
+  const conflicts = await listAwardConflicts([nomination.cycle_id])
+  return conflicts.has(conflictKey(nomination.cycle_id, nomination.category_id, employeeId))
 }
 
 async function assertDraft(nominationId, actor) {
@@ -824,6 +812,9 @@ async function assertCanReview(nominationId, actor) {
   if (await isOwnNomination(nomination, actor)) {
     throw new HttpError(403, 'You cannot review a nomination you are part of. Another Secretariat member must review it.')
   }
+  if (await hasAwardConflict(nomination, actor.id)) {
+    throw new HttpError(403, 'You, or your section, are nominated for this award, so another Secretariat member must review it.')
+  }
   return nomination
 }
 
@@ -889,14 +880,12 @@ async function closeDuplicateNominations(nomination) {
 
 async function disqualifyNomination(nominationId, body, actor) {
   if (!DISQUALIFICATION_REASONS.includes(body.reason)) throw new HttpError(400, 'Select a reason for disqualifying.')
-  const nomination = await assertCanReview(nominationId, actor)
-  const result = await recordReview(
+  await assertCanReview(nominationId, actor)
+  return recordReview(
     nominationId,
     { status: 'disqualified', disqualification_reason: body.reason, remarks: String(body.remarks ?? '').trim() || null },
     actor,
   )
-  await reinstateNominatedMembers(nomination)
-  return result
 }
 
 // Nominees per award in the open cycle, for the dashboard. Drafts are not counted yet,
@@ -905,7 +894,10 @@ module.exports = {
   CRITERIA_KEYS,
   addNames,
   getNominationRow,
+  conflictKey,
+  hasAwardConflict,
   isOwnNomination,
+  listAwardConflicts,
   loadLookups,
   HttpError,
   UPLOAD_DIR,
@@ -925,7 +917,6 @@ module.exports = {
   listCategories,
   listCycles,
   listNominations,
-  relieveNominatedMembers,
   saveNomination,
   setCategoryActive,
   updateCategory,

@@ -83,7 +83,7 @@ export const navigation = [
         label: 'Committee',
         icon: TeamOutlined,
         description: 'View the selection committee members for each cycle.',
-        features: [{ key: 'committee.manage', label: 'Add, relieve and remove members', description: 'Change who sits on the committee for a cycle.' }],
+        features: [{ key: 'committee.manage', label: 'Add and remove members', description: 'Change who sits on the committee for a cycle.' }],
       },
     ],
   },
