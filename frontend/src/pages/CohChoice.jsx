@@ -55,7 +55,6 @@ function ChoiceCard({ type, choice, candidates, canDecide, onChoose }) {
                 ]
               : []),
             { key: 'chosen', label: 'Chosen on', children: formatDate(choice.chosen_at) },
-            { key: 'remarks', label: 'Remarks', children: choice.remarks || '—' },
             { key: 'conferred', label: 'Conferred on', children: formatDate(choice.conferment_date) },
           ]}
         />
@@ -97,9 +96,6 @@ function ChoiceCard({ type, choice, candidates, canDecide, onChoose }) {
               <Select showSearch optionFilterProp="label" placeholder={placeholder} options={options} loading={!candidates} />
             </Form.Item>
           )}
-          <Form.Item name="remarks" label="Remarks">
-            <Input.TextArea rows={2} maxLength={2000} placeholder="Optional reason for this choice" />
-          </Form.Item>
           <Button type="primary" htmlType="submit">
             Choose
           </Button>

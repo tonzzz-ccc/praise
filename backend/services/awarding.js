@@ -262,8 +262,8 @@ async function setCohChoice(body, actor) {
   const cycle = await getCycle(Number(body?.cycle_id))
   const type = body?.choice_type
   if (!CHOICE_TYPES.includes(type)) throw new HttpError(400, 'Choose a section, an employee or a committee.')
-  const remarks = String(body?.remarks ?? '').trim().slice(0, 2000) || null
-  const row = { cycle_id: cycle.id, choice_type: type, remarks, chosen_by: actor.id, chosen_at: new Date() }
+  // No remarks are taken (client request, 2026-12-14); the column stays for older picks.
+  const row = { cycle_id: cycle.id, choice_type: type, chosen_by: actor.id, chosen_at: new Date() }
 
   if (type === 'section') {
     const section = (await listSections()).find((item) => item.id === Number(body.section_id))
