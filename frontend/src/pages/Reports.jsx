@@ -44,7 +44,7 @@ function BudgetMeter({ budget }) {
         type="info"
         showIcon
         title="No budget is set for this cycle."
-        description="Set the cycle's PRAISE budget in System Settings > General to compare grants against it. Grants are still totaled below."
+        description="Set the cycle's PRAISE budget in Award Cycles to compare grants against it. Grants are still totaled below."
       />
     )
   }

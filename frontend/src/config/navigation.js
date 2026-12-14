@@ -2,6 +2,7 @@ import {
   AppstoreOutlined,
   AuditOutlined,
   BarChartOutlined,
+  CalendarOutlined,
   CrownOutlined,
   FileTextOutlined,
   FormOutlined,
@@ -26,6 +27,13 @@ export const navigation = [
     key: 'awards',
     label: 'Awards and Nominations',
     items: [
+      {
+        key: 'award_cycles',
+        path: '/award-cycles',
+        label: 'Award Cycles',
+        icon: CalendarOutlined,
+        description: 'Add and edit award cycles: nomination windows, ceremony dates and budgets. Extend a window by editing its cycle.',
+      },
       {
         key: 'award_categories',
         path: '/award-categories',
@@ -117,7 +125,7 @@ export const navigation = [
     icon: SettingOutlined,
     collapsible: true,
     items: [
-      { key: 'settings', path: '/settings', label: 'General', description: 'System-wide settings such as award cycles.' },
+      { key: 'settings', path: '/settings', label: 'General', description: 'How the system looks for everyone, such as the sidebar logo and texts.' },
       { key: 'access_management', path: '/settings/access-management', label: 'Access Management', description: 'Assign roles and choose what each role and person can use.' },
     ],
   },

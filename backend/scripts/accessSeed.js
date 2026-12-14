@@ -28,6 +28,8 @@ const accessRoles = [
       ...secretariatCategoryPermissions,
       'nominations',
       'nominations.create',
+      // Award Cycles: the Secretariat opens cycles and extends nomination windows.
+      'award_cycles',
       ...secretariatValidationPermissions,
       ...secretariatCommitteePermissions,
       ...secretariatScreeningPermissions,

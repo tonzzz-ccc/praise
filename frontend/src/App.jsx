@@ -22,6 +22,7 @@ import Placeholder from './pages/Placeholder'
 import Records from './pages/Records'
 import Reports from './pages/Reports'
 import Screening from './pages/Screening'
+import AwardCycles from './pages/AwardCycles'
 import Settings from './pages/Settings'
 import Validation from './pages/Validation'
 
@@ -119,6 +120,7 @@ export default function App() {
             <Route path="/committee" element={protectedPage('committee', <Committee />)} />
             <Route path="/records" element={protectedPage('records', <Records />)} />
             <Route path="/reports" element={protectedPage('reports', <Reports />)} />
+            <Route path="/award-cycles" element={protectedPage('award_cycles', <AwardCycles />)} />
             <Route path="/settings" element={protectedPage('settings', <Settings />)} />
             <Route path="/settings/access-management" element={protectedPage('access_management', <AccessManagement />)} />
             <Route path="*" element={<Placeholder title="Page not found" />} />

@@ -104,14 +104,14 @@ function CycleBanner({ data }) {
       <Card>
         <Empty
           description={
-            can('settings')
-              ? 'No award cycle is set up yet. Add one in System Settings > General.'
+            can('award_cycles')
+              ? 'No award cycle is set up yet. Add one in Award Cycles.'
               : 'Nominations are not open yet. You will be able to nominate once the Secretariat opens the next cycle.'
           }
         >
-          {can('settings') && (
-            <Link to="/settings">
-              <Button type="primary">Go to Settings</Button>
+          {can('award_cycles') && (
+            <Link to="/award-cycles">
+              <Button type="primary">Go to Award Cycles</Button>
             </Link>
           )}
         </Empty>

@@ -34,7 +34,7 @@ Role permissions are seeded by `backend/scripts/accessSeed.js` and can be change
 - Selection period: every November 1 to October 31 of the next year.
 - Nominations are submitted in the first quarter of every year.
 - Every record belongs to one `praise_award_cycles` row.
-- Cycles are managed **by hand** (System Settings, General). Nothing opens, closes or extends automatically, so the Secretariat or Admin can extend the nomination window if too few nominations come in. Only one cycle is open at a time. "Start Next Cycle" only pre-fills the form (dates +1 year) and saves nothing until Save is clicked. If the nomination window is extended past the ceremony date, the ceremony date must move too.
+- Cycles are managed **by hand** (Award Cycles module; it was System Settings > General until 2026-12-14). Nothing opens, closes or extends automatically, so the Secretariat or Admin can extend the nomination window if too few nominations come in. Only one cycle is open at a time. "Start Next Cycle" only pre-fills the form (dates +1 year) and saves nothing until Save is clicked. If the nomination window is extended past the ceremony date, the ceremony date must move too.
 
 ## Main process flow
 
@@ -237,7 +237,8 @@ Business rules enforced in application code (`backend/services/`): eligibility c
 | COH Choice | Done. Own page: the COH Choice section, permanent employee, COS employee and committee (certificate only) |
 | Records | Done. Conferment dates, plaque/grant/certificate releases |
 | Reports | Done. Print and Excel export |
-| System Settings | Done. Cycles, branding (texts and logos), Access Management with "Preview as" |
+| Award Cycles | Done. Own module: add/edit cycles, nomination windows, ceremony dates, budgets, Start Next Cycle |
+| System Settings | Done. Branding (texts and logos), Access Management with "Preview as" |
 | Notifications | Done. In-app bell with live updates over WebSocket |
 | Live updates | Done. Every page refreshes by itself when another user changes its data (WebSocket) |
 | Employees page | Deferred to a future update |

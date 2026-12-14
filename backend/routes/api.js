@@ -286,15 +286,15 @@ router.get('/reports', requirePermission('reports'), async (req, res) => {
   res.json(await records.getReport(cycleIdFrom(req)))
 })
 
-router.get('/cycles', requirePermission('nominations', 'settings', 'committee', 'dashboard', 'endorsement', 'coh_approval', 'coh_choice', 'records', 'reports'), async (req, res) => {
+router.get('/cycles', requirePermission('nominations', 'settings', 'award_cycles', 'committee', 'dashboard', 'endorsement', 'coh_approval', 'coh_choice', 'records', 'reports'), async (req, res) => {
   res.json(await nominations.listCycles())
 })
 
-router.post('/cycles', requirePermission('settings'), async (req, res) => {
+router.post('/cycles', requirePermission('award_cycles'), async (req, res) => {
   res.status(201).json(await nominations.createCycle(req.body))
 })
 
-router.put('/cycles/:id', requirePermission('settings'), async (req, res) => {
+router.put('/cycles/:id', requirePermission('award_cycles'), async (req, res) => {
   res.json(await nominations.updateCycle(req.params.id, req.body))
 })
 

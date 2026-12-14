@@ -17,6 +17,7 @@ const { awardCategories, awardCycles } = require('./awardSeed')
 const { awardingColumns } = require('./awardingColumns')
 const { emisBrandingColumns } = require('./emisBrandingColumns')
 const { certificateColumn, cohChoiceColumns, cohChoiceTypes, cycleBudgetColumn, releaseColumns, releaseTables, winnersShownColumns } = require('./releaseColumns')
+const { awardCyclesModuleStatements } = require('./awardCyclesModule')
 
 async function main() {
   // PRAISE now lives inside the EMIS database. The praise_* tables reference EMIS tables
@@ -246,6 +247,13 @@ async function main() {
     for (const permissionKey of secretariatRecordsPermissions) {
       await connection.query('INSERT IGNORE INTO praise_role_permissions SET ?', { role_id: secretariat.id, permission_key: permissionKey })
     }
+  }
+
+  // Databases from before Award Cycles moved out of System Settings into its own module
+  // (2026-12-14): whoever could manage cycles there keeps that, and the Secretariat gets it.
+  const [cyclesStep] = await connection.query('INSERT IGNORE INTO praise_setup_steps SET ?', { name: 'award_cycles_module' })
+  if (cyclesStep.affectedRows) {
+    for (const statement of awardCyclesModuleStatements) await connection.query(statement)
   }
 
   // Databases from before the Show winners button (2026-12-14): closed cycles keep their winners

@@ -172,6 +172,9 @@ starting data, safe to re-run), `backup-db` (mysqldump into `backend/backups/`),
 ### Cycles
 - Cycles are **manual**. No schedulers, no auto-open, auto-close or auto-extend based on dates.
   The Secretariat/Admin must be able to extend a nomination window by editing the cycle.
+- Cycles have **their own module, Award Cycles** (`pages/AwardCycles.jsx`, permission
+  `award_cycles`), moved out of System Settings > General (2026-12-14). System Settings > General
+  now holds only the branding (logos and texts).
 - Only one cycle is open at a time. The "Start Next Cycle" button only pre-fills the form
   (dates +1 year) and saves nothing until Save is clicked. Keep it.
 

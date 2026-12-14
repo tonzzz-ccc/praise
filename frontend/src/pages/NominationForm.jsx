@@ -427,7 +427,7 @@ function NominationFields({ draft, categories: activeList, cycles, employees, se
   }
 
   const windowClosed = today > cycle.nomination_end
-  const extendWindowHint = 'An administrator can extend the nomination window in System Settings > General.'
+  const extendWindowHint = 'An administrator can extend the nomination window in Award Cycles.'
   // The backend rejects a nominee whose salary grade matches no grant level of the award.
   const noGrantLevel = eligibility && category?.tiers?.length > 0 && !eligibility.tier
   const canSubmit = windowOpen && eligibility?.is_eligible && !noGrantLevel

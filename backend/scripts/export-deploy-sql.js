@@ -22,6 +22,7 @@ const { awardCategories, awardCycles } = require('./awardSeed')
 const { awardingColumns } = require('./awardingColumns')
 const { emisBrandingColumns } = require('./emisBrandingColumns')
 const { certificateColumn, cohChoiceColumns, cohChoiceTypes, cycleBudgetColumn, releaseColumns, releaseTables, winnersShownColumns } = require('./releaseColumns')
+const { awardCyclesModuleStatements } = require('./awardCyclesModule')
 
 const out = []
 const sql = (text, values) => out.push(values ? format(text, values) : text)
@@ -150,6 +151,7 @@ oneTimeStep('screening_permissions', [...grant(['secretariat'], secretariatScree
 oneTimeStep('committee_can_nominate', grant(nominatingRoleCodes, ['nominations', 'nominations.create']))
 oneTimeStep('awarding_permissions', grant(['secretariat'], secretariatAwardingPermissions))
 oneTimeStep('records_permissions', grant(['secretariat'], secretariatRecordsPermissions))
+oneTimeStep('award_cycles_module', awardCyclesModuleStatements.map((statement) => `${statement.replace(/\s+/g, ' ')} AND {NOT_DONE};`))
 oneTimeStep('winners_shown_backfill', [
   "UPDATE praise_award_cycles SET winners_shown_at = NOW() WHERE status = 'closed' AND winners_shown_at IS NULL AND {NOT_DONE};",
 ])

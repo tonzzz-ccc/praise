@@ -441,6 +441,7 @@ INSERT IGNORE INTO praise_role_permissions (role_id, permission_key) SELECT id, 
 INSERT IGNORE INTO praise_role_permissions (role_id, permission_key) SELECT id, 'award_categories.manage_inactive' FROM praise_access_roles WHERE code IN ('secretariat') AND @is_new;
 INSERT IGNORE INTO praise_role_permissions (role_id, permission_key) SELECT id, 'nominations' FROM praise_access_roles WHERE code IN ('secretariat') AND @is_new;
 INSERT IGNORE INTO praise_role_permissions (role_id, permission_key) SELECT id, 'nominations.create' FROM praise_access_roles WHERE code IN ('secretariat') AND @is_new;
+INSERT IGNORE INTO praise_role_permissions (role_id, permission_key) SELECT id, 'award_cycles' FROM praise_access_roles WHERE code IN ('secretariat') AND @is_new;
 INSERT IGNORE INTO praise_role_permissions (role_id, permission_key) SELECT id, 'validation' FROM praise_access_roles WHERE code IN ('secretariat') AND @is_new;
 INSERT IGNORE INTO praise_role_permissions (role_id, permission_key) SELECT id, 'validation.review' FROM praise_access_roles WHERE code IN ('secretariat') AND @is_new;
 INSERT IGNORE INTO praise_role_permissions (role_id, permission_key) SELECT id, 'committee' FROM praise_access_roles WHERE code IN ('secretariat') AND @is_new;
@@ -507,5 +508,9 @@ INSERT IGNORE INTO praise_setup_steps (name) VALUES ('awarding_permissions');
 INSERT IGNORE INTO praise_role_permissions (role_id, permission_key) SELECT id, 'records' FROM praise_access_roles WHERE code IN ('secretariat') AND NOT EXISTS (SELECT 1 FROM praise_setup_steps WHERE name = 'records_permissions');
 INSERT IGNORE INTO praise_role_permissions (role_id, permission_key) SELECT id, 'records.manage' FROM praise_access_roles WHERE code IN ('secretariat') AND NOT EXISTS (SELECT 1 FROM praise_setup_steps WHERE name = 'records_permissions');
 INSERT IGNORE INTO praise_setup_steps (name) VALUES ('records_permissions');
+INSERT IGNORE INTO praise_role_permissions (role_id, permission_key) SELECT role_id, 'award_cycles' FROM praise_role_permissions WHERE permission_key = 'settings' AND NOT EXISTS (SELECT 1 FROM praise_setup_steps WHERE name = 'award_cycles_module');
+INSERT IGNORE INTO praise_role_permissions (role_id, permission_key) SELECT id, 'award_cycles' FROM praise_access_roles WHERE code = 'secretariat' AND NOT EXISTS (SELECT 1 FROM praise_setup_steps WHERE name = 'award_cycles_module');
+INSERT IGNORE INTO praise_user_permission_overrides (employee_id, permission_key, is_allowed) SELECT employee_id, 'award_cycles', is_allowed FROM praise_user_permission_overrides WHERE permission_key = 'settings' AND NOT EXISTS (SELECT 1 FROM praise_setup_steps WHERE name = 'award_cycles_module');
+INSERT IGNORE INTO praise_setup_steps (name) VALUES ('award_cycles_module');
 UPDATE praise_award_cycles SET winners_shown_at = NOW() WHERE status = 'closed' AND winners_shown_at IS NULL AND NOT EXISTS (SELECT 1 FROM praise_setup_steps WHERE name = 'winners_shown_backfill');
 INSERT IGNORE INTO praise_setup_steps (name) VALUES ('winners_shown_backfill');
