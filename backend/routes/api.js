@@ -16,6 +16,7 @@ const realtime = require('../services/realtime')
 const records = require('../services/records')
 const screening = require('../services/screening')
 const nominationForm = require('../services/nominationForm')
+const signatureAudit = require('../services/signatureAudit')
 const systemSettings = require('../services/systemSettings')
 const profilePhotos = require('../services/profilePhotos')
 
@@ -367,7 +368,13 @@ router.post('/nominations/:id/disqualify', requirePermission('validation.review'
 // The filled-in official nomination form, as a PDF shown in the Validation viewer. Built on request
 // from the nomination and EMIS (nominator's name and e-signature); never saved.
 router.get('/nominations/:id/form', requirePermission('nominations', 'validation', 'coh_approval'), async (req, res) => {
-  const { bytes, fileName } = await nominationForm.buildNominationForm(req.params.id, req.user)
+  const { bytes, fileName, signatureUse } = await nominationForm.buildNominationForm(req.params.id, req.user)
+  await signatureAudit.recordUse(signatureUse, {
+    actor: req.user,
+    action: req.query.download === '1' ? 'downloaded' : 'viewed',
+    ip: req.ip,
+    userAgent: req.get('user-agent'),
+  })
   res.set({
     'Content-Type': 'application/pdf',
     'Content-Disposition': `${req.query.download === '1' ? 'attachment' : 'inline'}; filename*=UTF-8''${encodeURIComponent(fileName)}`,
@@ -402,6 +409,11 @@ router.post('/system-settings/logos/:slot', requirePermission('settings'), logoU
 
 router.delete('/system-settings/logos/:slot', requirePermission('settings'), async (req, res) => {
   res.json(await systemSettings.clearLogo(req.params.slot))
+})
+
+// E-signature audit trail (System Settings): every use of an EMIS e-signature in PRAISE.
+router.get('/signature-audit', requirePermission('signature_audit'), async (req, res) => {
+  res.json(await signatureAudit.listUses(req.query))
 })
 
 router.get('/access', requirePermission('access_management'), async (req, res) => {

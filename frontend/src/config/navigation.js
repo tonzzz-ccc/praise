@@ -127,6 +127,7 @@ export const navigation = [
     items: [
       { key: 'settings', path: '/settings', label: 'General', description: 'How the system looks for everyone, such as the sidebar logo and texts.' },
       { key: 'access_management', path: '/settings/access-management', label: 'Access Management', description: 'Assign roles and choose what each role and person can use.' },
+      { key: 'signature_audit', path: '/settings/signature-audit', label: 'E-signature Audit Trail', description: "See every use of an employee's EMIS e-signature in PRAISE: on which document, who opened it and when." },
     ],
   },
 ]

@@ -40,7 +40,7 @@ export default defineConfig({
     // is needed. Override the target with PRAISE_API_URL when the backend is elsewhere.
     // ws: true also forwards the live-notification WebSocket (/api/ws).
     proxy: {
-      '/api': { target: process.env.PRAISE_API_URL ?? 'http://127.0.0.1:5050', ws: true },
+      '/api': { target: process.env.PRAISE_API_URL ?? 'http://127.0.0.1:5050', ws: true, xfwd: true },
     },
   },
   // Same for `vite preview` (serving a production build locally).

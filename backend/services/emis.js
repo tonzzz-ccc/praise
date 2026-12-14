@@ -62,11 +62,12 @@ async function getEmployeePhotoPath(id) {
 }
 
 // The employee's current e-signature from EMIS (user_signatures: the newest active, unrevoked
-// version), as { image, mime_type }, or null when they have none on file. Read only: PRAISE does
-// not write EMIS's signature usage log.
+// version), as { id, version_number, image_hash, image, mime_type }, or null when they have none on
+// file. Read only: PRAISE does not write EMIS's signature usage log; it keeps its own audit trail
+// (services/signatureAudit.js).
 async function getActiveSignature(employeeId) {
   const [[row]] = await db.query(
-    `SELECT image, mime_type FROM user_signatures
+    `SELECT id, version_number, image_hash, image, mime_type FROM user_signatures
      WHERE user_id = ? AND active_flag = 1 AND revoked_at IS NULL AND image IS NOT NULL
      ORDER BY version_number DESC, id DESC LIMIT 1`,
     [employeeId],

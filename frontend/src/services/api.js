@@ -121,6 +121,9 @@ export const saveCategoryOrder = (ids) => sendJson('PUT', '/categories/order', {
 export const setCategoryActive =(id, isActive) => sendJson('PATCH', `/categories/${id}`, { is_active: isActive })
 
 export const listNominations = () => request('/nominations')
+// E-signature audit trail (System Settings). params: page, page_size, q, from, to, document_type, action.
+export const listSignatureAudit = (params) =>
+  request(`/signature-audit?${new URLSearchParams(Object.entries(params).filter(([, value]) => value !== undefined && value !== null && value !== ''))}`)
 // The Nominations page lists only the signed-in user's own nominations.
 export const listMyNominations = () => request('/nominations?mine=1')
 export const getNomination = (id) => request(`/nominations/${id}`)

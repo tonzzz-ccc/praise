@@ -315,7 +315,20 @@ async function buildNominationForm(nominationId, actor) {
   page.drawLine({ start: { x: line.left, y: y }, end: { x: line.right, y: y }, thickness: 0.75, color: BLACK })
   text('Signature Over Printed Name', line.left, y - 12, regular, 10)
 
-  return { bytes: await doc.save(), fileName: `Nomination ${nomination.id} - ${category.name}.pdf` }
+  // Which e-signature went on the form, for the audit trail (services/signatureAudit.js).
+  const signatureUse =
+    nominator.signature && nomination.nominator_employee_id
+      ? {
+          signature_id: nominator.signature.id,
+          signature_version: nominator.signature.version_number,
+          image_hash: nominator.signature.image_hash,
+          signer_id: nomination.nominator_employee_id,
+          document_type: 'nomination_form',
+          document_id: String(nomination.id),
+          document_ref: `Nomination No. ${nomination.id} - ${category.name}`,
+        }
+      : null
+  return { bytes: await doc.save(), fileName: `Nomination ${nomination.id} - ${category.name}.pdf`, signatureUse }
 }
 
 module.exports = { buildNominationForm }

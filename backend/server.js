@@ -7,6 +7,9 @@ const apiRoutes = require('./routes/api')
 const realtime = require('./services/realtime')
 
 const app = express()
+// The Vite dev proxy (and a reverse proxy on the same machine) passes the browser's address in
+// X-Forwarded-For; trust it only from this machine, so req.ip is the real client for audit logs.
+app.set('trust proxy', 'loopback')
 const PORT = process.env.PORT || 5050
 // Listen on this PC only by default (safer). Set HOST=0.0.0.0 to accept direct connections from
 // other PCs on the LAN. Not needed when the frontend reaches the backend through the Vite proxy.

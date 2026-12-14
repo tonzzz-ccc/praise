@@ -111,7 +111,10 @@ starting data, safe to re-run), `backup-db` (mysqldump into `backend/backups/`),
   letterhead in `backend/assets/nomination-letterhead.pdf`). Built on request, never saved. The
   nominator's name and e-signature are read from EMIS (`users`, `user_signatures`: newest active,
   unrevoked version); no signature on file leaves the line blank. Do not write EMIS's
-  `signature_usage_log`.
+  `signature_usage_log`. Each time a form with an e-signature is viewed or downloaded, PRAISE adds a
+  row to its own `praise_signature_audit` (who signed, which signature version and image hash, who
+  opened it, when, from which computer), shown read-only in System Settings > E-signature Audit
+  Trail (permission `signature_audit`; client request, 2026-12-14). Rows are never changed or deleted.
 - Supporting documents are **PDF only** (max 15 MB each; client request, 2026-12-14). JPG/PNG
   and Excel are no longer accepted; files uploaded before then can still be viewed.
 - Validation: the Secretariat can validate once **every document is ticked Verified**. Document

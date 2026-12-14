@@ -227,6 +227,29 @@ CREATE TABLE IF NOT EXISTS praise_user_permission_overrides (
   CONSTRAINT fk_praise_override_user FOREIGN KEY (employee_id) REFERENCES users (user_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
+-- E-signature audit trail: every time PRAISE puts an employee's EMIS e-signature on a document
+-- (today the nomination form PDF). PRAISE does not write EMIS's signature_usage_log, so it keeps
+-- its own. Rows are only ever added. signer_id and performed_by reference emis.users.user_id;
+-- signature_id references emis.user_signatures.id (no foreign keys, so EMIS can tidy its tables).
+CREATE TABLE IF NOT EXISTS praise_signature_audit (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  signature_id INT NULL,
+  signature_version INT NULL,
+  image_hash CHAR(64) NULL,
+  signer_id VARCHAR(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL,
+  performed_by VARCHAR(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL,
+  document_type VARCHAR(50) NOT NULL,
+  document_id VARCHAR(100) NOT NULL,
+  document_ref VARCHAR(255) NULL,
+  action ENUM('viewed', 'downloaded') NOT NULL,
+  used_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  ip_address VARCHAR(45) NULL,
+  user_agent VARCHAR(255) NULL,
+  KEY idx_signature_audit_used (used_at),
+  KEY idx_signature_audit_signer (signer_id),
+  KEY idx_signature_audit_document (document_type, document_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
 -- One-time data changes already made, so running setup again cannot undo later Access Management edits.
 CREATE TABLE IF NOT EXISTS praise_setup_steps (
   name VARCHAR(100) PRIMARY KEY,

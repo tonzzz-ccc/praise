@@ -238,7 +238,7 @@ Business rules enforced in application code (`backend/services/`): eligibility c
 | Records | Done. Conferment dates, plaque/grant/certificate releases |
 | Reports | Done. Print and Excel export |
 | Award Cycles | Done. Own module: add/edit cycles, nomination windows, ceremony dates, budgets, Start Next Cycle |
-| System Settings | Done. Branding (texts and logos), Access Management with "Preview as" |
+| System Settings | Done. Branding (texts and logos), Access Management with "Preview as", E-signature Audit Trail |
 | Notifications | Done. In-app bell with live updates over WebSocket |
 | Live updates | Done. Every page refreshes by itself when another user changes its data (WebSocket) |
 | Employees page | Deferred to a future update |

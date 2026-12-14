@@ -63,6 +63,12 @@ export function formatShortDate(value) {
   return value ? shortDateFormatter.format(toLocalDay(value)) : '—'
 }
 
+// "Dec 14, 2026, 1:05:32 PM", for audit logs where the exact moment matters.
+const dateTimeFormatter = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeStyle: 'medium' })
+export function formatDateTime(value) {
+  return value ? dateTimeFormatter.format(new Date(value)) : '—'
+}
+
 // A file size, e.g. "240 KB" or "1.4 MB".
 export function formatBytes(size) {
   if (!size && size !== 0) return ''
