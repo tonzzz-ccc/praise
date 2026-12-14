@@ -138,7 +138,7 @@ Role permissions are seeded by `backend/scripts/accessSeed.js` and can be change
    - not picked -> status: not_selected
    COH Choice: the COH also picks, without a nomination, one section (any section, no conditions),
    one permanent employee and one COS employee with at least 3 years in the center, and one
-   committee of the center (name typed in, members optional) (praise_coh_choices).
+   committee of the center (name typed in, no member list) (praise_coh_choices).
         |
         v
 9. CONFERMENT AND RELEASES (Records page)

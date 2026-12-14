@@ -154,7 +154,7 @@ starting data, safe to re-run), `backup-db` (mysqldump into `backend/backups/`),
   Endorsed nominees not picked become `not_selected`.
 - **COH Choice** award: COH picks one section (any), one **permanent** employee and one **COS**
   employee (each with 3+ years in the center; need not have been nominated), and one **committee**
-  of the center (name typed in, optional member list; client request, 2026-12-14). `choice_type`
+  of the center (name typed in, no member list; client request, 2026-12-14). `choice_type`
   `employee` is the permanent pick; `cos` and `committee` are the others. It has **its own page** (`pages/CohChoice.jsx`,
   permissions `coh_choice` / `coh_choice.decide`, COH-only), separate from COH Approval, which is
   only for picking award winners (client request, 2026-12-14). COH Choice gets a **certificate only**, no plaque

@@ -29,7 +29,7 @@ function employeeOptions(list) {
 
 function choiceHint(type, candidates) {
   if (type === 'section') return 'Any section can be chosen.'
-  if (type === 'committee') return 'Any committee of the center. Type its name and, if you like, list its members so they are notified and receive the certificate.'
+  if (type === 'committee') return 'Any committee of the center. Type its name.'
   return `Active ${choiceTypes[type].status} employees with at least ${candidates?.min_years ?? 3} years in the center. Employees with no service record in EMIS yet are listed as "service needs checking".`
 }
 
@@ -45,15 +45,6 @@ function ChoiceCard({ type, choice, candidates, canDecide, onChoose }) {
           size="small"
           items={[
             { key: 'awardee', label, children: <strong>{choice.awardee_name}</strong> },
-            ...(type === 'committee'
-              ? [
-                  {
-                    key: 'members',
-                    label: 'Members',
-                    children: choice.committee_members.length > 0 ? choice.committee_members.map((member) => member.name).join(', ') : '—',
-                  },
-                ]
-              : []),
             { key: 'chosen', label: 'Chosen on', children: formatDate(choice.chosen_at) },
             { key: 'conferred', label: 'Conferred on', children: formatDate(choice.conferment_date) },
           ]}
@@ -68,12 +59,7 @@ function ChoiceCard({ type, choice, candidates, canDecide, onChoose }) {
           value: section.id,
           label: section.division_name ? `${section.name} (${section.division_name})` : section.name,
         }))
-      : type === 'committee'
-        ? (candidates?.all_employees ?? []).map((employee) => ({
-            value: employee.id,
-            label: employee.section_name ? `${employee.name} · ${employee.section_name}` : employee.name,
-          }))
-        : employeeOptions(candidates?.[pool])
+      : employeeOptions(candidates?.[pool])
 
   return (
     <Card title={title} style={{ height: '100%' }}>
@@ -83,14 +69,9 @@ function ChoiceCard({ type, choice, candidates, canDecide, onChoose }) {
       {canDecide ? (
         <Form form={form} layout="vertical" onFinish={(values) => onChoose(type, values, options)}>
           {type === 'committee' ? (
-            <>
-              <Form.Item name={field} label={label} rules={[{ required: true, whitespace: true, message: placeholder }]}>
-                <Input maxLength={255} placeholder="e.g. Infection Prevention and Control Committee" />
-              </Form.Item>
-              <Form.Item name="committee_members" label="Members (optional)">
-                <Select mode="multiple" showSearch optionFilterProp="label" placeholder="Choose the committee's members" options={options} loading={!candidates} />
-              </Form.Item>
-            </>
+            <Form.Item name={field} label={label} rules={[{ required: true, whitespace: true, message: placeholder }]}>
+              <Input maxLength={255} placeholder="e.g. Infection Prevention and Control Committee" />
+            </Form.Item>
           ) : (
             <Form.Item name={field} label={label} rules={[{ required: true, message: placeholder }]}>
               <Select showSearch optionFilterProp="label" placeholder={placeholder} options={options} loading={!candidates} />

@@ -18,7 +18,8 @@ const CHOICE_TYPES = ['section', 'employee', 'cos', 'committee']
 const CHOICE_STATUSES = { employee: 'permanent', cos: 'cos' }
 const STATUS_LABELS = { permanent: 'permanent', cos: 'COS' }
 
-// A committee's members are stored as a JSON list of employee IDs.
+// A committee's members are a JSON list of employee IDs. New committee picks record no members
+// (client request, 2026-12-14); the list is read only for picks made before that.
 function parseMembers(value) {
   if (!value) return []
   try {
@@ -225,7 +226,6 @@ async function selectWinner(nominationId, actor) {
 // COH Choice employees: active permanent (and, separately, COS) employees with at least 3 years in
 // the center. Local EMIS data is incomplete, so an employee with no Department work experience in
 // their PDS is still offered, marked for checking; only a known shorter service rules them out.
-// Committee members can be any active employee.
 async function listChoiceCandidates() {
   const active = await listActiveEmployees()
   const eligible = active.filter((employee) => ['permanent', 'cos'].includes(employee.employment_status))
@@ -253,7 +253,6 @@ async function listChoiceCandidates() {
     min_years: MIN_YEARS_OF_SERVICE,
     employees: withService.filter((employee) => employee.employment_status === 'permanent'),
     cos_employees: withService.filter((employee) => employee.employment_status === 'cos'),
-    all_employees: active.map((employee) => ({ id: employee.id, name: employee.name, section_name: employee.section_name })),
     sections,
   }
 }
@@ -273,12 +272,8 @@ async function setCohChoice(body, actor) {
     const name = String(body?.committee_name ?? '').trim()
     if (!name) throw new HttpError(400, 'Enter the name of the committee.')
     if (name.length > 255) throw new HttpError(400, 'The committee name is too long.')
-    const requested = Array.isArray(body?.committee_members) ? [...new Set(body.committee_members.map(String))] : []
-    const active = new Set((await listActiveEmployees()).map((employee) => employee.id))
-    if (requested.some((id) => !active.has(id))) throw new HttpError(400, 'Committee members must be active employees.')
-    if (requested.includes(actor.id)) throw new HttpError(403, 'You cannot choose a committee you are a member of.')
+    // Only the name is recorded, no member list (client request, 2026-12-14).
     row.committee_name = name
-    row.committee_members = requested.length > 0 ? JSON.stringify(requested) : null
   } else {
     const status = CHOICE_STATUSES[type]
     const employee = await getEmployee(String(body.employee_id ?? ''))
