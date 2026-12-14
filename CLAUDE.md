@@ -141,6 +141,9 @@ starting data, safe to re-run), `backup-db` (mysqldump into `backend/backups/`),
 - Official rating matrix: each criterion rated **0–4**, weights **20 / 30 / 30 / 20**. Weights
   lock once scoring starts. Scores are visible only to the Secretariat.
 - Dangal Level I and Level II are ranked **separately** (one shortlist per level).
+- Active committee members see each screened nominee's justifications and **supporting
+  documents** (PDF viewer in the rating dialog), except in an award they are excluded from
+  (`canViewAsCommittee` in `services/nominations.js`). They still cannot open the full nomination.
 
 ### COH approval (`pages/CohApproval.jsx`, `services/awarding.js`)
 - The COH has a separate module and logs in personally. The Secretariat does not decide for them.

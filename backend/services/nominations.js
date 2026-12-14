@@ -782,10 +782,30 @@ async function getDocument(documentId) {
   return { ...document, full_path: path.join(UPLOAD_DIR, path.basename(document.file_path)) }
 }
 
-// A document file can be downloaded by whoever can view its nomination.
+// Nominations the committee screens, and those it has already decided.
+const SCREENED_STATUSES = ['validated', 'shortlisted', 'not_selected', 'endorsed', 'awarded']
+
+// An active member of the cycle's committee sees the supporting documents of the nominees they
+// screen, except in an award they are excluded from (they or their section are nominated in it).
+async function canViewAsCommittee(nomination, actor) {
+  if (!SCREENED_STATUSES.includes(nomination.status)) return false
+  const [[seat]] = await db.query(
+    "SELECT id FROM praise_committee_members WHERE cycle_id = ? AND employee_id = ? AND status = 'active'",
+    [nomination.cycle_id, actor.id],
+  )
+  return Boolean(seat) && !(await hasAwardConflict(nomination, actor.id))
+}
+
+// A document file can be downloaded by whoever can view its nomination, and by the committee
+// members screening it.
 async function getDocumentFor(documentId, actor) {
   const document = await getDocument(documentId)
-  assertCanView(await getNominationRow(document.nomination_id), actor)
+  const nomination = await getNominationRow(document.nomination_id)
+  try {
+    assertCanView(nomination, actor)
+  } catch (error) {
+    if (!(await canViewAsCommittee(nomination, actor))) throw error
+  }
   return document
 }
 
@@ -908,6 +928,7 @@ async function disqualifyNomination(nominationId, body, actor) {
 // and disqualified nominations no longer count. Dangal levels count under one award.
 module.exports = {
   CRITERIA_KEYS,
+  SCREENED_STATUSES,
   addNames,
   getNominationRow,
   conflictKey,

@@ -2,6 +2,7 @@ const { db } = require('../config/db')
 const {
   CRITERIA_KEYS,
   HttpError,
+  SCREENED_STATUSES,
   addNames,
   conflictKey,
   getNominationRow,
@@ -11,9 +12,6 @@ const {
   loadLookups,
 } = require('./nominations')
 
-// Nominations the committee screens, and the ones it has already decided (including those since
-// endorsed to the Chief of Hospital), so the screening record stays visible.
-const SCREENED_STATUSES = ['validated', 'shortlisted', 'not_selected', 'endorsed', 'awarded']
 
 // Rating matrix: each criterion is rated 0 (No evidence) to 4 (Exceptional evidence) and earns
 // that share of its weight, e.g. 3 on a 30% criterion = 22.5%. The total is out of 100%.
@@ -74,6 +72,10 @@ async function listScreening(cycleId, actor, canSeeResults) {
   )
   const conflicts = await listAwardConflicts([cycle.id])
   const isExcluded = (row, employeeId) => conflicts.has(conflictKey(cycle.id, row.category_id, employeeId))
+  const [documentRows] = await db.query(
+    'SELECT id, nomination_id, criterion, doc_type, file_name, mime_type FROM praise_nomination_documents WHERE nomination_id IN (?) ORDER BY id',
+    [rows.length ? rows.map((row) => row.id) : [0]],
+  )
   const lookups = await loadLookups()
   const scores = await loadScores(rows.map((row) => row.id))
   const nameOf = (employeeId) => lookups.names.get(employeeId) ?? employeeId
@@ -102,6 +104,11 @@ async function listScreening(cycleId, actor, canSeeResults) {
       can_score: Boolean(membership?.status === 'active' && row.status === 'validated' && !isOwn && !excluded),
       is_own_nomination: isOwn,
       is_excluded: excluded,
+      // Supporting documents, for active members not excluded from the award and for the Secretariat.
+      documents:
+        canSeeResults || (membership?.status === 'active' && !excluded)
+          ? documentRows.filter((document) => document.nomination_id === row.id)
+          : [],
       ...(canSeeResults && {
         scores: all.map((score) => ({
           committee_member_id: score.committee_member_id,

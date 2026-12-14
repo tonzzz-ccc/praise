@@ -362,7 +362,7 @@ router.get('/nominations/:id/form', requirePermission('nominations', 'validation
   res.send(Buffer.from(bytes))
 })
 
-router.get('/documents/:id/file', requirePermission('nominations', 'validation', 'coh_approval'), async (req, res) => {
+router.get('/documents/:id/file', requirePermission('nominations', 'validation', 'coh_approval', 'screening'), async (req, res) => {
   const document = await nominations.getDocumentFor(req.params.id, req.user)
   // ?inline=1 shows a PDF or picture in the page's viewer; every other type is always downloaded.
   if (req.query.inline === '1' && INLINE_VIEW_TYPES.includes(document.mime_type)) {
