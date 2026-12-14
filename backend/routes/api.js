@@ -20,13 +20,9 @@ const profilePhotos = require('../services/profilePhotos')
 
 const router = express.Router()
 
-const ALLOWED_UPLOAD_TYPES = [
-  'application/pdf',
-  'application/vnd.ms-excel',
-  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-  'image/jpeg',
-  'image/png',
-]
+// Supporting documents are PDF only (client request, 2026-12-14). Images and spreadsheets uploaded
+// before then can still be viewed.
+const isPdf = (file) => file.mimetype === 'application/pdf' && path.extname(file.originalname).toLowerCase() === '.pdf'
 
 const INLINE_VIEW_TYPES = ['application/pdf', 'image/jpeg', 'image/png']
 
@@ -39,8 +35,8 @@ const upload = multer({
   }),
   limits: { fileSize: 15 * 1024 * 1024 },
   fileFilter: (req, file, done) => {
-    if (ALLOWED_UPLOAD_TYPES.includes(file.mimetype)) return done(null, true)
-    return done(new nominations.HttpError(400, 'Attach PDF, Excel, JPG or PNG files only.'))
+    if (isPdf(file)) return done(null, true)
+    return done(new nominations.HttpError(400, 'Attach PDF files only.'))
   },
 })
 
