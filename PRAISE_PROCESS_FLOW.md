@@ -228,7 +228,8 @@ Business rules enforced in application code (`backend/services/`): eligibility c
 | Committee | Done. Roster per cycle (1 Chairperson, 3 Secretariat, 5 Members, no alternates), shows the awards each member is excluded from, remove a mistaken entry, reinstate a member relieved before 2026-12-14 |
 | Screening | Done. 0-4 rating matrix, results for the Secretariat, finalize per award/level |
 | Endorsement | Done |
-| COH Approval | Done. One winner per award, COH Choice section and employee |
+| COH Approval | Done. One winner per endorsed award |
+| COH Choice | Done. Own page: the COH Choice section and employee (certificate only) |
 | Records | Done. Conferment dates, plaque/grant/certificate releases |
 | Reports | Done. Print and Excel export |
 | System Settings | Done. Cycles, branding (texts and logos), Access Management with "Preview as" |

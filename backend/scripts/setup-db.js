@@ -234,6 +234,18 @@ async function main() {
     }
   }
 
+  // Databases from before COH Choice moved to its own page (2026-12-14): the Chief of Hospital role
+  // gets its permissions.
+  const [cohChoiceStep] = await connection.query('INSERT IGNORE INTO praise_setup_steps SET ?', { name: 'coh_choice_permissions' })
+  if (cohChoiceStep.affectedRows) {
+    const [[coh]] = await connection.query("SELECT id FROM praise_access_roles WHERE code = 'coh'")
+    if (coh) {
+      for (const permissionKey of ['coh_choice', 'coh_choice.decide']) {
+        await connection.query('INSERT IGNORE INTO praise_role_permissions SET ?', { role_id: coh.id, permission_key: permissionKey })
+      }
+    }
+  }
+
   // Databases from before the per-award conflict-of-interest rule (2026-12-14). Members the system
   // relieved for the whole cycle because they or their section were nominated return to the
   // committee; they are now excluded only from the award concerned. Members relieved by hand stay

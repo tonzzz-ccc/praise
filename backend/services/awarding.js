@@ -94,6 +94,12 @@ async function listAwarding(cycleId) {
   }
 }
 
+// The COH Choice page: the cycle and its two COH Choice awardees (section and employee).
+async function getCohChoices(cycleId) {
+  const cycle = await getCycle(cycleId)
+  return { cycle, coh_choices: await listCohChoices(cycle.id, await loadLookups()) }
+}
+
 // The COH sees only awards the Secretariat has endorsed to them.
 async function listForCoh(cycleId) {
   const data = await listAwarding(cycleId)
@@ -276,6 +282,7 @@ async function recordConferment(body, actor) {
 
 module.exports = {
   endorseAward,
+  getCohChoices,
   listAwarding,
   listChoiceCandidates,
   listForCoh,

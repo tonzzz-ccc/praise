@@ -37,8 +37,9 @@ const accessRoles = [
     ],
   },
   { code: 'committee', name: 'Committee member', permissions: ['dashboard', 'nominations', 'nominations.create', 'committee', 'screening', 'reports'] },
-  // The Chief of Hospital picks the winner of each endorsed award and makes the COH Choice picks.
-  { code: 'coh', name: 'Chief of Hospital', permissions: ['dashboard', 'coh_approval', 'coh_approval.decide'] },
+  // The Chief of Hospital picks the winner of each endorsed award (COH Approval) and makes the COH
+  // Choice picks (COH Choice).
+  { code: 'coh', name: 'Chief of Hospital', permissions: ['dashboard', 'coh_approval', 'coh_approval.decide', 'coh_choice', 'coh_choice.decide'] },
   { code: 'nominator', name: 'Nominator', permissions: ['dashboard', 'nominations', 'nominations.create'] },
   { code: 'viewer', name: 'Viewer', permissions: ['dashboard', 'nominations', 'reports'] },
 ]

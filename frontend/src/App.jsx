@@ -10,6 +10,7 @@ import MainLayout from './layouts/MainLayout'
 import AccessManagement from './pages/AccessManagement'
 import AwardCategories from './pages/AwardCategories'
 import CohApproval from './pages/CohApproval'
+import CohChoice from './pages/CohChoice'
 import Committee from './pages/Committee'
 import Dashboard from './pages/Dashboard'
 import Endorsement from './pages/Endorsement'
@@ -114,6 +115,7 @@ export default function App() {
             <Route path="/screening" element={protectedPage('screening', <Screening />)} />
             <Route path="/endorsement" element={protectedPage('endorsement', <Endorsement />)} />
             <Route path="/coh-approval" element={protectedPage('coh_approval', <CohApproval />)} />
+            <Route path="/coh-choice" element={protectedPage('coh_choice', <CohChoice />)} />
             <Route path="/committee" element={protectedPage('committee', <Committee />)} />
             <Route path="/records" element={protectedPage('records', <Records />)} />
             <Route path="/reports" element={protectedPage('reports', <Reports />)} />

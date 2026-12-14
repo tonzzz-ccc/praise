@@ -8,6 +8,7 @@ import {
   OrderedListOutlined,
   SendOutlined,
   SettingOutlined,
+  StarOutlined,
   TeamOutlined,
   TrophyOutlined,
 } from '@ant-design/icons'
@@ -75,7 +76,15 @@ export const navigation = [
         label: 'COH Approval',
         icon: CrownOutlined,
         description: 'Review the nominees endorsed to the Chief of Hospital, with their full nomination details.',
-        features: [{ key: 'coh_approval.decide', label: 'Pick award winners and COH Choice', cohOnly: true, description: 'Pick one winner for each endorsed award, and the COH Choice section and employee.' }],
+        features: [{ key: 'coh_approval.decide', label: 'Pick award winners', cohOnly: true, description: 'Pick one winner for each endorsed award.' }],
+      },
+      {
+        key: 'coh_choice',
+        path: '/coh-choice',
+        label: 'COH Choice',
+        icon: StarOutlined,
+        description: 'The COH Choice awardees for each cycle: one section and one permanent employee, certificate only.',
+        features: [{ key: 'coh_choice.decide', label: 'Pick the COH Choice', cohOnly: true, description: 'Choose the COH Choice section and employee.' }],
       },
       {
         key: 'committee',

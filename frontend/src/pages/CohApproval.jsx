@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react'
-import { Alert, Button, Card, Col, Descriptions, Flex, Form, Input, Modal, Row, Select, Spin, Table, Tabs, Tag, Typography } from 'antd'
+import { Alert, Button, Card, Flex, Modal, Spin, Table, Tabs, Tag, Typography } from 'antd'
 import { CycleSelect, StageTag, StatusTag } from '../components/AwardingShared'
 import { useCycleChoice } from '../hooks/useCycleChoice'
 import { formatAverage, formatDate, hasLevels } from '../utils/awarding'
@@ -7,73 +7,8 @@ import NominationDetails from '../components/NominationDetails'
 import PageHeader from '../components/PageHeader'
 import { useAccess } from '../hooks/useAccess'
 import { useApi } from '../hooks/useApi'
-import { getCohApproval, listCohChoiceCandidates, saveCohChoice, selectAwardWinner } from '../services/api'
+import { getCohApproval, selectAwardWinner } from '../services/api'
 import { useTableScroll } from '../hooks/useTableScroll'
-
-const choiceTypes = {
-  section: { title: 'COH Choice - Section', field: 'section_id', placeholder: 'Choose a section' },
-  employee: { title: 'COH Choice - Employee', field: 'employee_id', placeholder: 'Choose a permanent employee' },
-}
-
-function ChoiceCard({ type, choice, candidates, canDecide, onChoose }) {
-  const [form] = Form.useForm()
-  const { title, field, placeholder } = choiceTypes[type]
-
-  if (choice) {
-    return (
-      <Card title={title} extra={<Tag color="green">Chosen</Tag>} style={{ height: '100%' }}>
-        <Descriptions
-          column={1}
-          size="small"
-          items={[
-            { key: 'awardee', label: type === 'section' ? 'Section' : 'Employee', children: <strong>{choice.awardee_name}</strong> },
-            { key: 'chosen', label: 'Chosen on', children: formatDate(choice.chosen_at) },
-            { key: 'remarks', label: 'Remarks', children: choice.remarks || '—' },
-            { key: 'conferred', label: 'Conferred on', children: formatDate(choice.conferment_date) },
-          ]}
-        />
-      </Card>
-    )
-  }
-
-  const options =
-    type === 'section'
-      ? (candidates?.sections ?? []).map((section) => ({
-          value: section.id,
-          label: section.division_name ? `${section.name} (${section.division_name})` : section.name,
-        }))
-      : (candidates?.employees ?? []).map((employee) => ({
-          value: employee.id,
-          label: `${employee.name}${employee.section_name ? ` · ${employee.section_name}` : ''} · ${
-            employee.years_of_service === null ? 'service needs checking' : `${employee.years_of_service} yrs`
-          }`,
-        }))
-
-  return (
-    <Card title={title} style={{ height: '100%' }}>
-      <Typography.Paragraph type="secondary">
-        {type === 'section'
-          ? 'Any section can be chosen.'
-          : `Active permanent employees with at least ${candidates?.min_years ?? 3} years in the center. Employees with no service record in EMIS yet are listed as "service needs checking".`}
-      </Typography.Paragraph>
-      {canDecide ? (
-        <Form form={form} layout="vertical" onFinish={(values) => onChoose(type, values, options)}>
-          <Form.Item name={field} label={type === 'section' ? 'Section' : 'Employee'} rules={[{ required: true, message: placeholder }]}>
-            <Select showSearch optionFilterProp="label" placeholder={placeholder} options={options} loading={!candidates} />
-          </Form.Item>
-          <Form.Item name="remarks" label="Remarks">
-            <Input.TextArea rows={2} maxLength={2000} placeholder="Optional reason for this choice" />
-          </Form.Item>
-          <Button type="primary" htmlType="submit">
-            Choose
-          </Button>
-        </Form>
-      ) : (
-        <Typography.Text type="secondary">Not chosen yet.</Typography.Text>
-      )}
-    </Card>
-  )
-}
 
 export default function CohApproval() {
   const tableScroll = useTableScroll()
@@ -86,8 +21,6 @@ export default function CohApproval() {
 
   const load = useCallback(() => (cycleId ? getCohApproval(cycleId) : Promise.resolve(null)), [cycleId])
   const { data, error, loading, reload } = useApi(load, { live: ['awarding', 'nominations'] })
-  const loadCandidates = useCallback(() => (canDecide ? listCohChoiceCandidates() : Promise.resolve(null)), [canDecide])
-  const { data: candidates } = useApi(loadCandidates, { live: ['awarding'] })
 
   function confirmAction({ title, content, okText, action }) {
     modal.confirm({
@@ -113,17 +46,6 @@ export default function CohApproval() {
       content: `This is final. ${others.length > 0 ? `${others.map((row) => row.nominee_name).join(', ')} will be marked not selected.` : ''}`,
       okText: 'Pick as winner',
       action: () => selectAwardWinner(nomination.id),
-    })
-  }
-
-  function chooseForCoh(type, values, options) {
-    const field = choiceTypes[type].field
-    const label = options.find((option) => option.value === values[field])?.label ?? ''
-    confirmAction({
-      title: `Choose ${label.split(' · ')[0]} as ${choiceTypes[type].title}?`,
-      content: 'This is final for this cycle.',
-      okText: 'Choose',
-      action: () => saveCohChoice({ cycle_id: cycleId, choice_type: type, ...values }),
     })
   }
 
@@ -190,26 +112,12 @@ export default function CohApproval() {
     }
   })
 
-  const choiceTab = data && {
-    key: 'coh_choice',
-    label: 'COH Choice',
-    children: (
-      <Row gutter={[16, 16]}>
-        {Object.keys(choiceTypes).map((type) => (
-          <Col key={type} xs={24} lg={12}>
-            <ChoiceCard type={type} choice={data.coh_choices[type]} candidates={candidates} canDecide={canDecide} onChoose={chooseForCoh} />
-          </Col>
-        ))}
-      </Row>
-    ),
-  }
-
   return (
     <>
       {modalHolder}
       <PageHeader
         title="COH Approval"
-        subtitle="Review the nominees the Secretariat endorsed for each award and pick one winner, then make the COH Choice picks."
+        subtitle="Review the nominees the Secretariat endorsed for each award and pick one winner. The COH Choice picks are on their own page."
       />
 
       <Flex className="page-filters" gap={8} wrap="wrap" style={{ marginBottom: 16 }}>
@@ -256,7 +164,7 @@ export default function CohApproval() {
               title={`Not endorsed to you yet: ${data.upcoming.map((award) => award.award_name).join(', ')}.`}
             />
           )}
-          <Tabs key={cycleId} items={[...awardTabs, choiceTab]} />
+          {awardTabs.length > 0 && <Tabs key={cycleId} items={awardTabs} />}
         </>
       )}
 

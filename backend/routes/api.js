@@ -229,7 +229,8 @@ router.put('/endorsement/conferment', requirePermission('endorsement.manage'), a
   res.json(result)
 })
 
-// Chief of Hospital: pick one winner per endorsed award, and the two COH Choice awardees.
+// Chief of Hospital: pick one winner per endorsed award (COH Approval), and the two COH Choice
+// awardees (COH Choice, its own page).
 router.get('/coh', requirePermission('coh_approval'), async (req, res) => {
   res.json(await awarding.listForCoh(cycleIdFrom(req)))
 })
@@ -240,11 +241,15 @@ router.post('/coh/nominations/:id/select', requirePermission('coh_approval.decid
   res.json(result)
 })
 
-router.get('/coh/choice-candidates', requirePermission('coh_approval.decide'), async (req, res) => {
+router.get('/coh/choices', requirePermission('coh_choice'), async (req, res) => {
+  res.json(await awarding.getCohChoices(cycleIdFrom(req)))
+})
+
+router.get('/coh/choice-candidates', requirePermission('coh_choice.decide'), async (req, res) => {
   res.json(await awarding.listChoiceCandidates())
 })
 
-router.post('/coh/choices', requirePermission('coh_approval.decide'), async (req, res) => {
+router.post('/coh/choices', requirePermission('coh_choice.decide'), async (req, res) => {
   const result = await awarding.setCohChoice(req.body, req.user)
   void notifications.cohChoiceMade(req.body, req.user)
   res.status(201).json(result)
@@ -271,7 +276,7 @@ router.get('/reports', requirePermission('reports'), async (req, res) => {
   res.json(await records.getReport(cycleIdFrom(req)))
 })
 
-router.get('/cycles', requirePermission('nominations', 'settings', 'committee', 'dashboard', 'endorsement', 'coh_approval', 'records', 'reports'), async (req, res) => {
+router.get('/cycles', requirePermission('nominations', 'settings', 'committee', 'dashboard', 'endorsement', 'coh_approval', 'coh_choice', 'records', 'reports'), async (req, res) => {
   res.json(await nominations.listCycles())
 })
 

@@ -18,8 +18,8 @@ const SECRETARIAT_ONLY = [
   'endorsement.manage',
   'records.manage',
 ]
-// Apart from Admin, only the Chief of Hospital role can pick award winners.
-const COH_ONLY = ['coh_approval.decide']
+// Apart from Admin, only the Chief of Hospital role can pick award winners and the COH Choice.
+const COH_ONLY = ['coh_approval.decide', 'coh_choice.decide']
 
 function assertPermissionKeys(keys) {
   if (!Array.isArray(keys) || keys.some((key) => typeof key !== 'string' || !PERMISSION_KEY.test(key))) {
@@ -32,7 +32,7 @@ function assertAllowedForRole(keys, role) {
     throw new HttpError(400, 'Adding award categories, managing inactive ones, reviewing nominations, seeing screening results, endorsing to the Chief of Hospital and recording plaque and grant releases are for the Secretariat and Admin only.')
   }
   if (![ADMIN_ROLE, COH_ROLE].includes(role.code) && keys.some((key) => COH_ONLY.includes(key))) {
-    throw new HttpError(400, 'Picking award winners is for the Chief of Hospital and Admin only.')
+    throw new HttpError(400, 'Picking award winners and the COH Choice is for the Chief of Hospital and Admin only.')
   }
 }
 
