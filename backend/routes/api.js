@@ -229,8 +229,8 @@ router.put('/endorsement/conferment', requirePermission('endorsement.manage'), a
   res.json(result)
 })
 
-// Chief of Hospital: pick one winner per endorsed award (COH Approval), and the two COH Choice
-// awardees (COH Choice, its own page).
+// Chief of Hospital: pick one winner per endorsed award (COH Approval), and the COH Choice
+// awardees (COH Choice, its own page). Both can be changed until the conferment is recorded.
 router.get('/coh', requirePermission('coh_approval'), async (req, res) => {
   res.json(await awarding.listForCoh(cycleIdFrom(req)))
 })
@@ -238,6 +238,12 @@ router.get('/coh', requirePermission('coh_approval'), async (req, res) => {
 router.post('/coh/nominations/:id/select', requirePermission('coh_approval.decide'), async (req, res) => {
   const result = await awarding.selectWinner(Number(req.params.id), req.user)
   void notifications.winnerSelected(Number(req.params.id), req.user)
+  res.json(result)
+})
+
+router.post('/coh/nominations/:id/reopen', requirePermission('coh_approval.decide'), async (req, res) => {
+  const result = await awarding.reopenAward(Number(req.params.id))
+  void notifications.selectionReopened(Number(req.params.id), req.user)
   res.json(result)
 })
 

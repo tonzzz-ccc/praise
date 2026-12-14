@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react'
-import { Alert, Button, Card, Col, Descriptions, Form, Input, Modal, Row, Select, Spin, Tag, Typography } from 'antd'
+import { Alert, Button, Card, Col, Descriptions, Flex, Form, Input, Modal, Row, Select, Spin, Tag, Typography } from 'antd'
+import { SwapOutlined } from '@ant-design/icons'
 import { CycleSelect } from '../components/AwardingShared'
 import PageHeader from '../components/PageHeader'
 import { useAccess } from '../hooks/useAccess'
@@ -36,8 +37,10 @@ function choiceHint(type, candidates) {
 function ChoiceCard({ type, choice, candidates, canDecide, onChoose }) {
   const [form] = Form.useForm()
   const { title, field, label, placeholder, pool } = choiceTypes[type]
+  // Change of mind: the COH can replace a pick until the Secretariat records its conferment.
+  const [changing, setChanging] = useState(false)
 
-  if (choice) {
+  if (choice && !changing) {
     return (
       <Card title={title} extra={<Tag color="green">Chosen</Tag>} style={{ height: '100%' }}>
         <Descriptions
@@ -49,6 +52,16 @@ function ChoiceCard({ type, choice, candidates, canDecide, onChoose }) {
             { key: 'conferred', label: 'Conferred on', children: formatDate(choice.conferment_date) },
           ]}
         />
+        {canDecide &&
+          (choice.can_change ? (
+            <Button icon={<SwapOutlined />} style={{ marginTop: 16 }} onClick={() => setChanging(true)}>
+              Change selection
+            </Button>
+          ) : (
+            <Typography.Paragraph type="secondary" style={{ margin: '16px 0 0' }}>
+              The Secretariat has recorded the conferment, so this can no longer be changed.
+            </Typography.Paragraph>
+          ))}
       </Card>
     )
   }
@@ -62,12 +75,21 @@ function ChoiceCard({ type, choice, candidates, canDecide, onChoose }) {
       : employeeOptions(candidates?.[pool])
 
   return (
-    <Card title={title} style={{ height: '100%' }}>
+    <Card title={title} extra={changing && <Tag color="orange">Changing</Tag>} style={{ height: '100%' }}>
       <Typography.Paragraph type="secondary">
+        {changing && (
+          <>
+            Now chosen: <strong>{choice?.awardee_name}</strong>. Pick the replacement below.{' '}
+          </>
+        )}
         {choiceHint(type, candidates)}
       </Typography.Paragraph>
       {canDecide ? (
-        <Form form={form} layout="vertical" onFinish={(values) => onChoose(type, values, options)}>
+        <Form
+          form={form}
+          layout="vertical"
+          onFinish={(values) => onChoose(type, values, options, changing ? () => setChanging(false) : null)}
+        >
           {type === 'committee' ? (
             <Form.Item name={field} label={label} rules={[{ required: true, whitespace: true, message: placeholder }]}>
               <Input maxLength={255} placeholder="e.g. Infection Prevention and Control Committee" />
@@ -77,9 +99,12 @@ function ChoiceCard({ type, choice, candidates, canDecide, onChoose }) {
               <Select showSearch optionFilterProp="label" placeholder={placeholder} options={options} loading={!candidates} />
             </Form.Item>
           )}
-          <Button type="primary" htmlType="submit">
-            Choose
-          </Button>
+          <Flex gap={8}>
+            <Button type="primary" htmlType="submit">
+              {changing ? 'Save new selection' : 'Choose'}
+            </Button>
+            {changing && <Button onClick={() => setChanging(false)}>Cancel</Button>}
+          </Flex>
         </Form>
       ) : (
         <Typography.Text type="secondary">Not chosen yet.</Typography.Text>
@@ -100,17 +125,19 @@ export default function CohChoice() {
   const loadCandidates = useCallback(() => (canDecide ? listCohChoiceCandidates() : Promise.resolve(null)), [canDecide])
   const { data: candidates } = useApi(loadCandidates, { live: ['awarding'] })
 
-  function choose(type, values, options) {
+  // onReplaced is set when changing an earlier pick; it closes the card's change form on success.
+  function choose(type, values, options, onReplaced) {
     const field = choiceTypes[type].field
     const name = type === 'committee' ? values[field].trim() : (options.find((option) => option.value === values[field])?.label ?? '').split(' · ')[0]
     modal.confirm({
-      title: `Choose ${name} as ${choiceTypes[type].title}?`,
-      content: 'This is final for this cycle.',
-      okText: 'Choose',
+      title: onReplaced ? `Change ${choiceTypes[type].title} to ${name}?` : `Choose ${name} as ${choiceTypes[type].title}?`,
+      content: 'You can change it until the Secretariat records the conferment.',
+      okText: onReplaced ? 'Change selection' : 'Choose',
       onOk: async () => {
         setActionError(null)
         try {
-          await saveCohChoice({ cycle_id: cycleId, choice_type: type, ...values })
+          await saveCohChoice({ cycle_id: cycleId, choice_type: type, ...values, replace: Boolean(onReplaced) })
+          onReplaced?.()
         } catch (saveError) {
           setActionError(saveError.message)
         }

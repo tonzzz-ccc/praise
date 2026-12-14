@@ -30,6 +30,14 @@ function parseMembers(value) {
   }
 }
 
+// Once the Secretariat records a conferment date or any release, the COH can no longer change
+// the selection (client request, 2026-12-14).
+function isConferred(row) {
+  return Boolean(
+    row.conferment_date || row.plaque_released_on || row.certificate_released_on || row.grant_released_on || (row.grant_amount ?? null) !== null,
+  )
+}
+
 function choiceName(row, lookups) {
   if (row.choice_type === 'section') return lookups.sections.get(row.section_id)
   if (row.choice_type === 'committee') return row.committee_name
@@ -61,6 +69,7 @@ async function listCohChoices(cycleId, lookups) {
           ? {
               ...row,
               awardee_name: choiceName(row, lookups),
+              can_change: !isConferred(row),
               committee_members: parseMembers(row.committee_members).map((id) => ({ id, name: nameOf(id) })),
               chosen_by_name: nameOf(row.chosen_by),
               conferment_recorded_by_name: nameOf(row.conferment_recorded_by),
@@ -99,6 +108,7 @@ async function listAwarding(cycleId) {
       endorsed_by_name: nameOf(row.endorsed_by),
       coh_decided_by_name: nameOf(row.coh_decided_by),
       conferment_recorded_by_name: nameOf(row.conferment_recorded_by),
+      can_change: row.status === 'awarded' && !isConferred(row),
     })
   }
 
@@ -223,6 +233,28 @@ async function selectWinner(nominationId, actor) {
   return listForCoh(nomination.cycle_id)
 }
 
+// Change of mind: the COH takes back the winner they picked, and every nominee they decided on in
+// that award goes back to endorsed, so they can pick again. Not once the Secretariat has recorded
+// the conferment or a release.
+async function reopenAward(nominationId) {
+  const [[nomination]] = await db.query('SELECT * FROM praise_nominations WHERE id = ?', [nominationId])
+  if (!nomination) throw new HttpError(404, 'Nomination not found.')
+  if (nomination.status !== 'awarded') throw new HttpError(409, 'This nominee is not the winner of the award. Reload the page.')
+  if (isConferred(nomination)) {
+    throw new HttpError(409, 'The Secretariat has already recorded the conferment of this award, so the selection can no longer be changed.')
+  }
+  await inTransaction(async (connection) => {
+    const [result] = await connection.query(
+      `UPDATE praise_nominations SET status = 'endorsed', coh_decided_by = NULL, coh_decided_at = NULL
+       WHERE cycle_id = ? AND category_id = ? AND coh_decided_at IS NOT NULL AND status IN ('awarded', 'not_selected')
+         AND conferment_date IS NULL AND plaque_released_on IS NULL AND grant_released_on IS NULL AND grant_amount IS NULL`,
+      [nomination.cycle_id, nomination.category_id],
+    )
+    if (result.affectedRows === 0) throw new HttpError(409, 'This award has changed. Reload the page.')
+  })
+  return listForCoh(nomination.cycle_id)
+}
+
 // COH Choice employees: active permanent (and, separately, COS) employees with at least 3 years in
 // the center. Local EMIS data is incomplete, so an employee with no Department work experience in
 // their PDS is still offered, marked for checking; only a known shorter service rules them out.
@@ -289,12 +321,27 @@ async function setCohChoice(body, actor) {
     row.employee_id = employee.id
   }
 
-  try {
-    await db.query('INSERT INTO praise_coh_choices SET ?', [row])
-  } catch (error) {
-    if (error.code === 'ER_DUP_ENTRY') throw new HttpError(409, 'This COH Choice for this cycle has already been chosen. Reload the page.')
-    throw error
-  }
+  // Change of mind: with replace set, an earlier pick of the same kind is replaced, unless the
+  // Secretariat has already recorded its conferment or certificate release.
+  await inTransaction(async (connection) => {
+    const [[existing]] = await connection.query(
+      'SELECT * FROM praise_coh_choices WHERE cycle_id = ? AND choice_type = ? FOR UPDATE',
+      [cycle.id, type],
+    )
+    if (existing) {
+      if (!body?.replace) throw new HttpError(409, 'This COH Choice for this cycle has already been chosen. Reload the page.')
+      if (isConferred(existing)) {
+        throw new HttpError(409, 'The Secretariat has already recorded the conferment of this COH Choice, so it can no longer be changed.')
+      }
+      await connection.query('DELETE FROM praise_coh_choices WHERE id = ?', [existing.id])
+    }
+    try {
+      await connection.query('INSERT INTO praise_coh_choices SET ?', [row])
+    } catch (error) {
+      if (error.code === 'ER_DUP_ENTRY') throw new HttpError(409, 'This COH Choice for this cycle has already been chosen. Reload the page.')
+      throw error
+    }
+  })
   return listForCoh(cycle.id)
 }
 
@@ -328,6 +375,7 @@ module.exports = {
   listForCoh,
   parseMembers,
   recordConferment,
+  reopenAward,
   selectWinner,
   setCohChoice,
   withdrawEndorsement,

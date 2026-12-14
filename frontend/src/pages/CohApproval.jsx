@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react'
 import { Alert, Button, Card, Flex, Modal, Spin, Table, Tabs, Tag, Typography } from 'antd'
+import { SwapOutlined } from '@ant-design/icons'
 import { CycleSelect, StageTag, StatusTag } from '../components/AwardingShared'
 import { useCycleChoice } from '../hooks/useCycleChoice'
 import { formatAverage, formatDate, hasLevels } from '../utils/awarding'
@@ -7,7 +8,7 @@ import NominationDetails from '../components/NominationDetails'
 import PageHeader from '../components/PageHeader'
 import { useAccess } from '../hooks/useAccess'
 import { useApi } from '../hooks/useApi'
-import { getCohApproval, selectAwardWinner } from '../services/api'
+import { getCohApproval, reopenAward, selectAwardWinner } from '../services/api'
 import { useTableScroll } from '../hooks/useTableScroll'
 
 export default function CohApproval() {
@@ -43,9 +44,18 @@ export default function CohApproval() {
     const others = award.nominations.filter((row) => row.id !== nomination.id)
     confirmAction({
       title: `Pick ${nomination.nominee_name} as the winner of ${award.award_name}?`,
-      content: `This is final. ${others.length > 0 ? `${others.map((row) => row.nominee_name).join(', ')} will be marked not selected.` : ''}`,
+      content: `${others.length > 0 ? `${others.map((row) => row.nominee_name).join(', ')} will be marked not selected. ` : ''}You can change your selection until the Secretariat records the conferment.`,
       okText: 'Pick as winner',
       action: () => selectAwardWinner(nomination.id),
+    })
+  }
+
+  function changeSelection(award, winner) {
+    confirmAction({
+      title: `Change the winner of ${award.award_name}?`,
+      content: `${winner.nominee_name} will no longer be the winner. All endorsed nominees of this award go back to "To decide" so you can pick again.`,
+      okText: 'Change selection',
+      action: () => reopenAward(winner.id),
     })
   }
 
@@ -94,11 +104,20 @@ export default function CohApproval() {
             </Flex>
           }
         >
-          <Typography.Paragraph type="secondary">
-            {winner
-              ? `${winner.nominee_name} was picked as the winner on ${formatDate(winner.coh_decided_at)}.`
-              : 'Open each nominee\'s qualifications, then pick one winner for this award. The other nominees will be marked not selected.'}
-          </Typography.Paragraph>
+          <Flex justify="space-between" align="start" gap={12} wrap="wrap" style={{ marginBottom: 16 }}>
+            <Typography.Text type="secondary">
+              {winner
+                ? `${winner.nominee_name} was picked as the winner on ${formatDate(winner.coh_decided_at)}.${
+                    winner.can_change ? '' : ' The Secretariat has recorded the conferment, so this can no longer be changed.'
+                  }`
+                : 'Open each nominee\'s qualifications, then pick one winner for this award. The other nominees will be marked not selected.'}
+            </Typography.Text>
+            {canDecide && winner?.can_change && (
+              <Button icon={<SwapOutlined />} onClick={() => changeSelection(award, winner)}>
+                Change selection
+              </Button>
+            )}
+          </Flex>
           <Table
             rowKey="id"
             size="middle"

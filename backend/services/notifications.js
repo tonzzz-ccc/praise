@@ -292,6 +292,21 @@ async function choiceRecipients(choice) {
 
 const CHOICE_LABELS = { section: 'section', employee: 'permanent employee', cos: 'COS employee', committee: 'committee' }
 
+// nominationId: the winner the COH took back. Only the Secretariat is told; they follow up with
+// the earlier winner, who was already told they won.
+const selectionReopened = safely(async function selectionReopened(nominationId, actor) {
+  const nomination = await describeNomination(nominationId)
+  await notify({
+    permissions: ['endorsement.manage'],
+    actor,
+    type: 'winner_selected',
+    title: 'Award winner changed',
+    message: `The Chief of Hospital took back the pick of ${nomination.nominee_name} for ${nomination.award_name} and will pick the winner again.`,
+    link: '/endorsement',
+    nominationId,
+  })
+})
+
 const cohChoiceMade = safely(async function cohChoiceMade({ cycle_id: cycleId, choice_type: type }, actor) {
   const [[choice]] = await db.query('SELECT * FROM praise_coh_choices WHERE cycle_id = ? AND choice_type = ?', [Number(cycleId), type])
   if (!choice) return
@@ -437,6 +452,7 @@ module.exports = {
   awardEndorsed,
   endorsementWithdrawn,
   winnerSelected,
+  selectionReopened,
   cohChoiceMade,
   confermentRecorded,
   releaseRecorded,

@@ -136,6 +136,8 @@ Role permissions are seeded by `backend/scripts/accessSeed.js` and can be change
    ONE winner per award overall (not one per Dangal level).
    - picked -> status: awarded
    - not picked -> status: not_selected
+   - change of mind: "Change selection" sends the award back to endorsed to pick again
+     (also replaces a COH Choice pick), until the conferment date or a release is recorded.
    COH Choice: the COH also picks, without a nomination, one section (any section, no conditions),
    one permanent employee and one COS employee with at least 3 years in the center, and one
    committee of the center (name typed in, no member list) (praise_coh_choices).

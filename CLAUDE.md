@@ -152,6 +152,10 @@ starting data, safe to re-run), `backup-db` (mysqldump into `backend/backups/`),
 - The COH has a separate module and logs in personally. The Secretariat does not decide for them.
 - The COH picks **one winner per award** overall (not per Dangal level) from the endorsed list.
   Endorsed nominees not picked become `not_selected`.
+- **Change of mind** (client request, 2026-12-14): the COH can change a pick (award winner or
+  COH Choice) with a "Change selection" button **until the Secretariat records the conferment
+  date or any release** (`isConferred` in `services/awarding.js`). An award goes back to
+  `endorsed` so the COH picks again (`reopenAward`); a COH Choice is replaced in place.
 - **COH Choice** award: COH picks one section (any), one **permanent** employee and one **COS**
   employee (each with 3+ years in the center; need not have been nominated), and one **committee**
   of the center (name typed in, no member list; client request, 2026-12-14). `choice_type`
