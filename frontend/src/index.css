@@ -181,6 +181,31 @@ body {
   background: #6ee7b7;
 }
 
+/* Hover preview of that bar: a shorter, fainter mint bar grows in at the left edge. The current
+   page keeps its full bar (the rule above). */
+.praise-sider .ant-menu > .ant-menu-item-group > .ant-menu-item-group-list > .ant-menu-item:not(.ant-menu-item-selected)::before,
+.praise-sider .ant-menu-submenu:not(.ant-menu-submenu-selected) > .ant-menu-submenu-title::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 3px;
+  height: 36%;
+  transform: translateY(-50%) scaleY(0);
+  border-radius: 0 3px 3px 0;
+  background: #6ee7b7;
+  opacity: 0;
+  transition:
+    transform 0.15s ease,
+    opacity 0.15s ease;
+}
+
+.praise-sider .ant-menu > .ant-menu-item-group > .ant-menu-item-group-list > .ant-menu-item:not(.ant-menu-item-selected):hover::before,
+.praise-sider .ant-menu-submenu:not(.ant-menu-submenu-selected) > .ant-menu-submenu-title:hover::before {
+  transform: translateY(-50%) scaleY(1);
+  opacity: 0.6;
+}
+
 /* Each icon sits on its own small translucent tile. */
 .praise-sider .ant-menu .ant-menu-item .ant-menu-item-icon,
 .praise-sider .ant-menu .ant-menu-submenu-title .ant-menu-item-icon {
@@ -193,13 +218,25 @@ body {
   border-radius: 9px;
   background: rgba(255, 255, 255, 0.08);
   font-size: 15px;
-  transition: background-color 0.12s;
+  transition:
+    background-color 0.15s,
+    color 0.15s,
+    transform 0.15s ease,
+    box-shadow 0.15s;
 }
 
 .praise-sider .ant-menu .ant-menu-item:hover .ant-menu-item-icon,
 .praise-sider .ant-menu .ant-menu-item-selected .ant-menu-item-icon,
 .praise-sider .ant-menu .ant-menu-submenu-title:hover .ant-menu-item-icon {
   background: rgba(255, 255, 255, 0.16);
+}
+
+/* Hovered icon tiles lift a little and the icon turns mint. */
+.praise-sider .ant-menu .ant-menu-item:hover .ant-menu-item-icon,
+.praise-sider .ant-menu .ant-menu-submenu-title:hover .ant-menu-item-icon {
+  color: #6ee7b7;
+  transform: translateY(-1px);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.18);
 }
 
 .praise-sider .ant-menu .ant-menu-submenu-arrow {
@@ -230,11 +267,38 @@ body {
   vertical-align: middle;
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.35);
+  transition:
+    background-color 0.15s,
+    box-shadow 0.15s,
+    transform 0.15s ease;
 }
 
-.praise-sider .ant-menu-sub.ant-menu-inline > .ant-menu-item-selected .ant-menu-title-content::before {
+.praise-sider .ant-menu-sub.ant-menu-inline > .ant-menu-item-selected .ant-menu-title-content::before,
+.praise-sider .ant-menu-sub.ant-menu-inline > .ant-menu-item:hover .ant-menu-title-content::before {
   background: #6ee7b7;
   box-shadow: 0 0 6px rgba(110, 231, 183, 0.5);
+}
+
+/* Hovered sub-page dots also grow a little. */
+.praise-sider .ant-menu-sub.ant-menu-inline > .ant-menu-item:hover .ant-menu-title-content::before {
+  transform: scale(1.4);
+}
+
+/* No sidebar hover motion for people whose device asks for reduced motion. */
+@media (prefers-reduced-motion: reduce) {
+  .praise-sider .ant-menu .ant-menu-item .ant-menu-item-icon,
+  .praise-sider .ant-menu .ant-menu-submenu-title .ant-menu-item-icon,
+  .praise-sider .ant-menu-sub.ant-menu-inline > .ant-menu-item .ant-menu-title-content::before,
+  .praise-sider .ant-menu .ant-menu-item::before,
+  .praise-sider .ant-menu .ant-menu-submenu-title::before {
+    transition: none;
+  }
+
+  .praise-sider .ant-menu .ant-menu-item:hover .ant-menu-item-icon,
+  .praise-sider .ant-menu .ant-menu-submenu-title:hover .ant-menu-item-icon,
+  .praise-sider .ant-menu-sub.ant-menu-inline > .ant-menu-item:hover .ant-menu-title-content::before {
+    transform: none;
+  }
 }
 
 /* Collapsed sidebar: icon tiles centred. */
