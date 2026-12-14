@@ -1,0 +1,174 @@
+/* PDF viewer: a header, a slim toolbar and the pages on a soft backdrop. Uses the --p-* colours
+   so it follows night mode. */
+.pdf-viewer-modal .ant-modal-container {
+  border-radius: 14px;
+}
+
+.pdf-viewer {
+  display: flex;
+  flex-direction: column;
+  height: min(90vh, 1100px);
+  background: var(--p-surface);
+}
+
+.pdf-viewer-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 12px 12px 18px;
+  border-bottom: 1px solid var(--p-line-2);
+}
+
+.pdf-viewer-chip {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  font-size: 18px;
+  color: #dc2626;
+  background: rgba(220, 38, 38, 0.1);
+}
+
+.pdf-viewer-title {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.pdf-viewer-name.ant-typography {
+  font-size: 15px;
+  color: var(--p-text);
+}
+
+.pdf-viewer-sub {
+  font-size: 12.5px;
+  color: var(--p-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pdf-viewer-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  padding: 6px 12px;
+  background: var(--p-subtle);
+  border-bottom: 1px solid var(--p-line-2);
+}
+
+.pdf-viewer-group {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.pdf-viewer-pages {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 4px;
+  font-size: 13px;
+  color: var(--p-text-3);
+}
+
+.pdf-viewer-page-input.ant-input-number {
+  width: 48px;
+}
+
+.pdf-viewer-page-input .ant-input-number-input {
+  text-align: center;
+}
+
+.pdf-viewer-of {
+  white-space: nowrap;
+}
+
+.pdf-viewer-zoom.ant-select {
+  width: 116px;
+}
+
+/* The pages: centred, white paper with a soft shadow, scrolling inside the viewer. */
+.pdf-viewer-stage {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 24px;
+  background: var(--p-fill-2);
+  scroll-behavior: smooth;
+}
+
+/* As wide as the widest page (so a zoomed page scrolls fully, left edge included) and at least as
+   wide as the stage (so a narrower page stays centred). */
+.pdf-viewer-document {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: max-content;
+  min-width: 100%;
+  min-height: 100%;
+}
+
+.pdf-viewer-page {
+  border-radius: 4px;
+  overflow: hidden;
+  background: #fff;
+  box-shadow:
+    0 1px 2px rgba(15, 23, 42, 0.08),
+    0 8px 24px rgba(15, 23, 42, 0.12);
+}
+
+.pdf-viewer-page-placeholder {
+  max-width: 100%;
+  background: #fff;
+}
+
+.pdf-viewer-status {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 50vh;
+  color: var(--p-muted);
+}
+
+html[data-theme='dark'] .pdf-viewer-stage {
+  background: #0d1311;
+}
+
+html[data-theme='dark'] .pdf-viewer-page {
+  box-shadow: 0 0 0 1px var(--p-line-3);
+}
+
+/* Small screens: the full screen, and a shorter toolbar. */
+@media (max-width: 640px) {
+  .pdf-viewer-modal {
+    top: 0;
+    max-width: 100vw;
+    padding: 0;
+    margin: 0;
+  }
+
+  .pdf-viewer-modal .ant-modal-container {
+    border-radius: 0;
+  }
+
+  .pdf-viewer {
+    height: 100dvh;
+  }
+
+  .pdf-viewer-stage {
+    padding: 12px;
+  }
+
+  .pdf-viewer-download-label {
+    display: none;
+  }
+}

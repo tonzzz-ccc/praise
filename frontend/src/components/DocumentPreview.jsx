@@ -1,7 +1,11 @@
-import { useState } from 'react'
-import { Button, Empty, Image, Modal, Typography } from 'antd'
+import { Suspense, lazy, useState } from 'react'
+import { Button, Empty, Image, Modal, Spin, Typography } from 'antd'
 import { DownloadOutlined, FilePdfOutlined } from '@ant-design/icons'
 import { documentUrl, nominationFormUrl } from '../services/api'
+import { documentTypeLabel, nominationCriteria } from '../utils/nominations'
+
+// pdf.js is large, so the viewer is loaded the first time someone opens a PDF.
+const PdfViewer = lazy(() => import('./PdfViewer'))
 
 const IMAGE_TYPES = ['image/jpeg', 'image/png']
 
@@ -11,46 +15,71 @@ function previewKind(document) {
   return null
 }
 
-// Opens the filled-in official nomination form (built by the server as a PDF) in a viewer.
-export function NominationFormButton({ nominationId, ...buttonProps }) {
+// Opens a PDF in the viewer. The viewer is mounted on first open and kept, so closing animates.
+function usePdfViewer() {
   const [isOpen, setIsOpen] = useState(false)
+  const [hasOpened, setHasOpened] = useState(false)
+  const open = () => {
+    setHasOpened(true)
+    setIsOpen(true)
+  }
+  const render = (props) =>
+    hasOpened && (
+      <Suspense
+        fallback={
+          <Modal open footer={null} closable={false} centered width={200}>
+            <div style={{ textAlign: 'center', padding: 16 }}>
+              <Spin />
+            </div>
+          </Modal>
+        }
+      >
+        <PdfViewer open={isOpen} onClose={() => setIsOpen(false)} {...props} />
+      </Suspense>
+    )
+  return { open, render }
+}
+
+// Opens the filled-in official nomination form (built by the server as a PDF) in the viewer.
+export function NominationFormButton({ nominationId, ...buttonProps }) {
+  const viewer = usePdfViewer()
   return (
     <>
-      <Button icon={<FilePdfOutlined />} onClick={() => setIsOpen(true)} {...buttonProps}>
+      <Button icon={<FilePdfOutlined />} onClick={viewer.open} {...buttonProps}>
         Nomination form
       </Button>
-      <Modal
-        open={isOpen}
-        title={`Nomination Form, No. ${nominationId}`}
-        width={960}
-        centered
-        destroyOnHidden
-        onCancel={() => setIsOpen(false)}
-        footer={[
-          <Button key="download" icon={<DownloadOutlined />} href={nominationFormUrl(nominationId, { download: true })}>
-            Download
-          </Button>,
-          <Button key="close" type="primary" onClick={() => setIsOpen(false)}>
-            Close
-          </Button>,
-        ]}
-      >
-        <iframe
-          title={`Nomination form No. ${nominationId}`}
-          src={nominationFormUrl(nominationId)}
-          style={{ width: '100%', height: '75vh', border: 0, borderRadius: 8 }}
-        />
-      </Modal>
+      {viewer.render({
+        title: `Nomination Form · No. ${nominationId}`,
+        subtitle: 'Filled in from the nomination. The nominator’s name and e-signature come from EMIS.',
+        fileUrl: nominationFormUrl(nominationId),
+        downloadUrl: nominationFormUrl(nominationId, { download: true }),
+      })}
     </>
   )
 }
 
 // A document's file name as a link that opens the file in a viewer instead of downloading it.
-// PDFs and pictures are shown in the modal; other types (older Word or Excel uploads) offer the
+// PDFs open in the PDF viewer; pictures (older uploads) in a simple modal; other types offer the
 // download only.
 export function DocumentLink({ document }) {
   const [isOpen, setIsOpen] = useState(false)
+  const viewer = usePdfViewer()
   const kind = previewKind(document)
+  const criterion = nominationCriteria.find((item) => item.key === document.criterion)?.label
+
+  if (kind === 'pdf') {
+    return (
+      <>
+        <Typography.Link onClick={viewer.open}>{document.file_name}</Typography.Link>
+        {viewer.render({
+          title: document.file_name,
+          subtitle: [document.doc_type && documentTypeLabel(document.doc_type), criterion].filter(Boolean).join(' · '),
+          fileUrl: documentUrl(document.id, { inline: true }),
+          downloadUrl: documentUrl(document.id),
+        })}
+      </>
+    )
+  }
 
   return (
     <>
@@ -71,13 +100,6 @@ export function DocumentLink({ document }) {
           </Button>,
         ]}
       >
-        {kind === 'pdf' && (
-          <iframe
-            title={document.file_name}
-            src={documentUrl(document.id, { inline: true })}
-            style={{ width: '100%', height: '75vh', border: 0, borderRadius: 8 }}
-          />
-        )}
         {kind === 'image' && (
           <div style={{ textAlign: 'center' }}>
             <Image
