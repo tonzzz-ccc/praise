@@ -3,7 +3,7 @@ import { Alert, Descriptions, Drawer, Flex, Spin, Tag, Typography } from 'antd'
 import { useResponsiveDrawerSize } from '../hooks/useResponsiveDrawerSize'
 import { useApi } from '../hooks/useApi'
 import { getNomination } from '../services/api'
-import { DocumentLink } from './DocumentPreview'
+import { DocumentCard } from './DocumentPreview'
 import { formatDate } from '../utils/format'
 import {
   disqualificationReasonLabels,
@@ -132,15 +132,15 @@ export function NominationSummary({ nomination, showDocuments = true }) {
           <Typography.Title level={5}>Supporting documents</Typography.Title>
           {nomination.documents.length > 0 ? (
             documentGroups(nomination.documents).map((group) => (
-              <div key={group.key}>
-                <Typography.Text strong>{group.label}</Typography.Text>
-                <ul>
+              <div key={group.key} style={{ marginBottom: 12 }}>
+                <Typography.Text strong style={{ display: 'block', marginBottom: 6 }}>
+                  {group.label}
+                </Typography.Text>
+                <div className="doc-card-list">
                   {group.documents.map((document) => (
-                    <li key={document.id}>
-                      <DocumentLink document={document} />
-                    </li>
+                    <DocumentCard key={document.id} document={document} />
                   ))}
-                </ul>
+                </div>
               </div>
             ))
           ) : (

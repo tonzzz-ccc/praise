@@ -62,3 +62,11 @@ export function formatDate(value) {
 export function formatShortDate(value) {
   return value ? shortDateFormatter.format(toLocalDay(value)) : '—'
 }
+
+// A file size, e.g. "240 KB" or "1.4 MB".
+export function formatBytes(size) {
+  if (!size && size !== 0) return ''
+  if (size < 1024) return `${size} B`
+  if (size < 1024 * 1024) return `${(size / 1024).toFixed(0)} KB`
+  return `${(size / 1024 / 1024).toFixed(1)} MB`
+}

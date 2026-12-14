@@ -1,8 +1,10 @@
 import { Suspense, lazy, useState } from 'react'
 import { Button, Empty, Image, Modal, Spin, Typography } from 'antd'
-import { DownloadOutlined, FilePdfOutlined } from '@ant-design/icons'
+import { DownloadOutlined, EyeOutlined, FileImageOutlined, FileOutlined, FilePdfOutlined } from '@ant-design/icons'
 import { documentUrl, nominationFormUrl } from '../services/api'
+import { formatBytes } from '../utils/format'
 import { documentTypeLabel, nominationCriteria } from '../utils/nominations'
+import './DocumentPreview.css'
 
 // pdf.js is large, so the viewer is loaded the first time someone opens a PDF.
 const PdfViewer = lazy(() => import('./PdfViewer'))
@@ -58,32 +60,31 @@ export function NominationFormButton({ nominationId, ...buttonProps }) {
   )
 }
 
-// A document's file name as a link that opens the file in a viewer instead of downloading it.
-// PDFs open in the PDF viewer; pictures (older uploads) in a simple modal; other types offer the
-// download only.
-export function DocumentLink({ document }) {
+// Opens a document: PDFs in the PDF viewer, pictures (older uploads) in a simple modal, other types
+// offer the download only. Returns the function to open it and the viewer to render.
+function useDocumentViewer(document) {
   const [isOpen, setIsOpen] = useState(false)
   const viewer = usePdfViewer()
   const kind = previewKind(document)
   const criterion = nominationCriteria.find((item) => item.key === document.criterion)?.label
 
   if (kind === 'pdf') {
-    return (
-      <>
-        <Typography.Link onClick={viewer.open}>{document.file_name}</Typography.Link>
-        {viewer.render({
-          title: document.file_name,
-          subtitle: [document.doc_type && documentTypeLabel(document.doc_type), criterion].filter(Boolean).join(' · '),
-          fileUrl: documentUrl(document.id, { inline: true }),
-          downloadUrl: documentUrl(document.id),
-        })}
-      </>
-    )
+    return {
+      kind,
+      open: viewer.open,
+      element: viewer.render({
+        title: document.file_name,
+        subtitle: [document.doc_type && documentTypeLabel(document.doc_type), criterion].filter(Boolean).join(' · '),
+        fileUrl: documentUrl(document.id, { inline: true }),
+        downloadUrl: documentUrl(document.id),
+      }),
+    }
   }
 
-  return (
-    <>
-      <Typography.Link onClick={() => setIsOpen(true)}>{document.file_name}</Typography.Link>
+  return {
+    kind,
+    open: () => setIsOpen(true),
+    element: (
       <Modal
         open={isOpen}
         title={document.file_name}
@@ -111,6 +112,45 @@ export function DocumentLink({ document }) {
         )}
         {!kind && <Empty description="This file type cannot be previewed. Download it to open it." />}
       </Modal>
+    ),
+  }
+}
+
+// A document's file name as a link that opens it (for tables and tight spaces).
+export function DocumentLink({ document }) {
+  const { open, element } = useDocumentViewer(document)
+  return (
+    <>
+      <Typography.Link onClick={open}>{document.file_name}</Typography.Link>
+      {element}
+    </>
+  )
+}
+
+const KIND_ICONS = { pdf: <FilePdfOutlined />, image: <FileImageOutlined /> }
+
+// A document as a card: file icon, name, type and size, and a View cue. The whole card opens it.
+export function DocumentCard({ document }) {
+  const { kind, open, element } = useDocumentViewer(document)
+  const meta = [document.doc_type && documentTypeLabel(document.doc_type), document.file_size && formatBytes(document.file_size)]
+    .filter(Boolean)
+    .join(' · ')
+  return (
+    <>
+      <button type="button" className={`doc-card doc-card-${kind ?? 'file'}`} onClick={open} title={`Open ${document.file_name}`}>
+        <span className="doc-card-icon" aria-hidden>
+          {KIND_ICONS[kind] ?? <FileOutlined />}
+        </span>
+        <span className="doc-card-text">
+          <span className="doc-card-name">{document.file_name}</span>
+          {meta && <span className="doc-card-meta">{meta}</span>}
+        </span>
+        <span className="doc-card-view">
+          <EyeOutlined aria-hidden />
+          <span>{kind ? 'View' : 'Open'}</span>
+        </span>
+      </button>
+      {element}
     </>
   )
 }

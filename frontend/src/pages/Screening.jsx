@@ -1,5 +1,4 @@
 import { useCallback, useMemo, useState } from 'react'
-import { PaperClipOutlined } from '@ant-design/icons'
 import {
   Alert,
   Button,
@@ -16,7 +15,7 @@ import {
   Tag,
   Typography,
 } from 'antd'
-import { DocumentLink } from '../components/DocumentPreview'
+import { DocumentCard } from '../components/DocumentPreview'
 import PageHeader from '../components/PageHeader'
 import { useAccess } from '../hooks/useAccess'
 import { useApi } from '../hooks/useApi'
@@ -24,7 +23,6 @@ import { defaultCycle } from '../hooks/useCycleChoice'
 import { finalizeScreening, getScreening, listCycles, saveScreeningScore } from '../services/api'
 import {
   criterionShortLabels,
-  documentTypeLabel,
   formatPercent,
   nominationCriteria,
   nominationStatuses,
@@ -54,15 +52,11 @@ function CriterionDocuments({ documents }) {
     )
   }
   return (
-    <Flex vertical gap={4} style={{ marginBottom: 12 }}>
+    <div className="doc-card-list" style={{ marginBottom: 12 }}>
       {documents.map((document) => (
-        <Flex key={document.id} gap={8} align="center">
-          <PaperClipOutlined aria-hidden />
-          <DocumentLink document={document} />
-          <Typography.Text type="secondary">{documentTypeLabel(document.doc_type)}</Typography.Text>
-        </Flex>
+        <DocumentCard key={document.id} document={document} />
       ))}
-    </Flex>
+    </div>
   )
 }
 

@@ -1,0 +1,106 @@
+/* A supporting document as a clickable card: file icon, name, type and size, and a View cue.
+   Uses the --p-* colours so it follows night mode. */
+.doc-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+  padding: 8px 12px 8px 8px;
+  border: 1px solid var(--p-line-2);
+  border-radius: 10px;
+  background: var(--p-surface);
+  color: var(--p-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    background-color 0.15s,
+    box-shadow 0.15s;
+}
+
+.doc-card:hover {
+  border-color: var(--p-green-line);
+  background: var(--p-subtle-green);
+  box-shadow: 0 2px 8px rgba(6, 95, 70, 0.08);
+}
+
+.doc-card:focus-visible {
+  outline: 2px solid var(--p-green-text-2);
+  outline-offset: 2px;
+}
+
+.doc-card-icon {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  font-size: 18px;
+  color: var(--p-muted);
+  background: var(--p-fill);
+}
+
+.doc-card-pdf .doc-card-icon {
+  color: #dc2626;
+  background: rgba(220, 38, 38, 0.1);
+}
+
+.doc-card-image .doc-card-icon {
+  color: #2563eb;
+  background: rgba(37, 99, 235, 0.1);
+}
+
+.doc-card-text {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
+.doc-card-name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.doc-card-meta {
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--p-muted);
+}
+
+.doc-card-view {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--p-green-text);
+  background: var(--p-green-tint);
+  transition: background-color 0.15s;
+}
+
+.doc-card:hover .doc-card-view {
+  background: var(--p-green-tint-2);
+}
+
+/* A list of cards, e.g. one criterion's documents. */
+.doc-card-list {
+  display: grid;
+  gap: 8px;
+}
+
+@media (max-width: 480px) {
+  .doc-card-view span {
+    display: none;
+  }
+}

@@ -48,7 +48,7 @@ import {
   setDocumentType,
   uploadDocument,
 } from '../services/api'
-import { formatDate, formatTier, todayString } from '../utils/format'
+import { formatBytes, formatDate, formatTier, todayString } from '../utils/format'
 import { documentTypeOptions, nominationCriteria } from '../utils/nominations'
 import './NominationForm.css'
 
@@ -58,13 +58,6 @@ const searchByLabel = { optionFilterProp: 'label' }
 const MAX_FILE_MB = 15
 const ACCEPT_ATTR = '.pdf,application/pdf'
 const ACCEPTED_EXT = /\.pdf$/i
-
-function formatBytes(size) {
-  if (!size && size !== 0) return ''
-  if (size < 1024) return `${size} B`
-  if (size < 1024 * 1024) return `${(size / 1024).toFixed(0)} KB`
-  return `${(size / 1024 / 1024).toFixed(1)} MB`
-}
 
 function employeeOption(employee) {
   return {

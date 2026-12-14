@@ -73,7 +73,7 @@ async function listScreening(cycleId, actor, canSeeResults) {
   const conflicts = await listAwardConflicts([cycle.id])
   const isExcluded = (row, employeeId) => conflicts.has(conflictKey(cycle.id, row.category_id, employeeId))
   const [documentRows] = await db.query(
-    'SELECT id, nomination_id, criterion, doc_type, file_name, mime_type FROM praise_nomination_documents WHERE nomination_id IN (?) ORDER BY id',
+    'SELECT id, nomination_id, criterion, doc_type, file_name, mime_type, file_size FROM praise_nomination_documents WHERE nomination_id IN (?) ORDER BY id',
     [rows.length ? rows.map((row) => row.id) : [0]],
   )
   const lookups = await loadLookups()
