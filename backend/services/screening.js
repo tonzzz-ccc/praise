@@ -102,7 +102,6 @@ async function listScreening(cycleId, actor, canSeeResults) {
       weights,
       justifications: Object.fromEntries(CRITERIA_KEYS.map((key) => [key, responses?.[key]?.justification ?? ''])),
       my_scores: mine?.scores ?? null,
-      my_remarks: mine?.remarks ?? '',
       my_total: mine ? weightedTotal(mine.scores, weights) : null,
       can_score: Boolean(
         membership?.status === 'active' && RATING_ROLES.includes(membership.role) && row.status === 'validated' && !isOwn && !excluded,
@@ -120,7 +119,6 @@ async function listScreening(cycleId, actor, canSeeResults) {
           name: nameOf(score.employee_id),
           role: score.role,
           scores: score.scores,
-          remarks: score.remarks ?? '',
           total: weightedTotal(score.scores, weights),
         })),
         average: average(all.map((score) => weightedTotal(score.scores, weights))),
@@ -162,7 +160,6 @@ function cleanScores(body) {
 // A member can change their scores until the Secretariat finalizes the award.
 async function saveScore(nominationId, body, actor) {
   const scores = cleanScores(body)
-  const remarks = String(body?.remarks ?? '').trim().slice(0, 2000) || null
   const nomination = await getNominationRow(nominationId)
   if (nomination.status !== 'validated') throw new HttpError(409, 'Screening for this nomination is already finished.')
 
@@ -178,10 +175,11 @@ async function saveScore(nominationId, body, actor) {
   }
 
   await db.query(
-    'INSERT INTO praise_screening_scores SET ? ON DUPLICATE KEY UPDATE scores = VALUES(scores), remarks = VALUES(remarks)',
-    [{ nomination_id: nomination.id, committee_member_id: membership.id, scores: JSON.stringify(scores), remarks }],
+    // No remarks are taken (client request, 2026-12-15); the column stays for older ratings.
+    'INSERT INTO praise_screening_scores SET ? ON DUPLICATE KEY UPDATE scores = VALUES(scores)',
+    [{ nomination_id: nomination.id, committee_member_id: membership.id, scores: JSON.stringify(scores) }],
   )
-  return { scores, remarks: remarks ?? '' }
+  return { scores }
 }
 
 // Shortlists the top average in one award (and grant level); the rest are not selected.

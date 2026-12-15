@@ -142,7 +142,8 @@ starting data, safe to re-run), `backup-db` (mysqldump into `backend/backups/`),
 
 ### Screening (`services/screening.js`)
 - Official rating matrix: each criterion rated **0–4**, weights **20 / 30 / 30 / 20**. Weights
-  lock once scoring starts. Scores are visible only to the Secretariat.
+  lock once scoring starts. Scores are visible only to the Secretariat. Members give ratings
+  only, **no remarks** (client request, 2026-12-15; older remarks stay in the table, unused).
 - **Only the 5 Members rate.** The Chairperson and the 3 Secretariat seats view the screening
   but cannot rate; ratings from those seats never count (`RATING_ROLES` in
   `services/screening.js`; client request, 2026-12-14).

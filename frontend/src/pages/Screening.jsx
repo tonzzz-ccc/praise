@@ -6,7 +6,6 @@ import {
   Empty,
   Flex,
   Form,
-  Input,
   Modal,
   Radio,
   Select,
@@ -70,11 +69,11 @@ function ScoreModal({ nomination, onCancel, onSaved }) {
     ? criteria.reduce((sum, key) => sum + (values?.[key] === undefined ? 0 : ratingPercent(values[key], nomination.weights[key])), 0)
     : 0
 
-  async function submit({ remarks, ...scores }) {
+  async function submit(scores) {
     setSaving(true)
     setError(null)
     try {
-      await saveScreeningScore(nomination.id, scores, remarks)
+      await saveScreeningScore(nomination.id, scores)
       onSaved()
     } catch (saveError) {
       setError(saveError.message)
@@ -104,7 +103,7 @@ function ScoreModal({ nomination, onCancel, onSaved }) {
           <Form
             form={form}
             layout="vertical"
-            initialValues={{ ...(nomination.my_scores ?? {}), remarks: nomination.my_remarks ?? '' }}
+            initialValues={nomination.my_scores ?? {}}
             onFinish={submit}
             preserve={false}
           >
@@ -147,9 +146,6 @@ function ScoreModal({ nomination, onCancel, onSaved }) {
                 </Form.Item>
               </Card>
             ))}
-            <Form.Item name="remarks" label="Remarks">
-              <Input.TextArea rows={3} maxLength={2000} showCount placeholder="Optional notes on this nominee" />
-            </Form.Item>
           </Form>
           <div className="rating-total">
             <span>Total</span>
@@ -230,7 +226,6 @@ function MemberScores({ nomination }) {
           render: (_, row) => `${row.scores[key]} · ${formatPercent(ratingPercent(row.scores[key], nomination.weights[key]))}`,
         })),
         { title: 'Total', dataIndex: 'total', render: (value) => formatPercent(value) },
-        { title: 'Remarks', dataIndex: 'remarks', responsive: ['md'], render: (value) => value || '—' },
       ]}
     />
   )

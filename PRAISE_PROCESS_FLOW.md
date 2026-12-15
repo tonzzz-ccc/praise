@@ -110,7 +110,7 @@ Role permissions are seeded by `backend/scripts/accessSeed.js` and can be change
 6. PRAISE COMMITTEE SCREENING AND SELECTION
    Each active committee Member (not the Chairperson or the Secretariat seats, who only view) rates
    every validated nominee on the four criteria using the
-   official rating matrix: 0 (no evidence) to 4 (exceptional evidence) per criterion.
+   official rating matrix: 0 (no evidence) to 4 (exceptional evidence) per criterion. Ratings only, no remarks.
    Weights: Achievements 20%, Method 30%, Impact 30%, Behavioral Indicators 20% (an award can
    have its own weights; they lock once scoring starts). A rating earns that share of the
    criterion's weight, e.g. 3 on a 30% criterion = 22.5%. Totals are out of 100% and averaged

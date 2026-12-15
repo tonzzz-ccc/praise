@@ -184,7 +184,6 @@ async function setup() {
           impact: rate(seat.id % 2),
           behavioral_indicators: rate(-(seat.id % 2)),
         }),
-        remarks: `${TEXT_MARK} Sample remarks.`,
       })
     }
   }

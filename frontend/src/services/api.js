@@ -164,8 +164,8 @@ export const reinstateCommitteeMember = (id) => sendJson('POST', `/committee/${i
 export const removeCommitteeMember = (id) => request(`/committee/${id}`, { method: 'DELETE' })
 
 export const getScreening = (cycleId) => request(`/screening?cycle_id=${cycleId}`)
-export const saveScreeningScore = (nominationId, scores, remarks) =>
-  sendJson('PUT', `/screening/${nominationId}/score`, { scores, remarks })
+export const saveScreeningScore = (nominationId, scores) =>
+  sendJson('PUT', `/screening/${nominationId}/score`, { scores })
 export const finalizeScreening = (data) => sendJson('POST', '/screening/finalize', data)
 
 export const getEndorsement = (cycleId) => request(`/endorsement?cycle_id=${cycleId}`)
