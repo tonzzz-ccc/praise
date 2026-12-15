@@ -4,7 +4,7 @@
 const fs = require('fs')
 const path = require('path')
 const { PDFDocument, StandardFonts, rgb } = require('pdf-lib')
-const { CRITERIA_KEYS, getNomination, listCategories } = require('./nominations')
+const { CRITERIA_KEYS, canViewAsCommittee, getNomination, getNominationRow, listCategories } = require('./nominations')
 const { getActiveSignature, getEmployee, listSections } = require('./emis')
 
 // Blank MTRC letterhead (header logos and footer bar), 8.5 x 13 in, drawn behind every page.
@@ -88,8 +88,11 @@ function wrap(text, font, size, width, firstWidth = width) {
 }
 
 async function loadFormData(nominationId, actor) {
-  // getNomination also checks that the actor may see this nomination.
-  const nomination = await getNomination(nominationId, actor)
+  // Whoever may see the nomination can see its form, and so can the committee members screening it
+  // (not in an award they are excluded from).
+  const nomination = (await canViewAsCommittee(await getNominationRow(nominationId), actor))
+    ? await getNomination(nominationId)
+    : await getNomination(nominationId, actor)
   const categories = await listCategories()
   const category = categories.find((item) => item.id === nomination.category_id)
   const tier = category.tiers.find((item) => item.id === nomination.tier_id)

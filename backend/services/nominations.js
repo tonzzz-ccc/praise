@@ -928,6 +928,7 @@ async function disqualifyNomination(nominationId, body, actor) {
 // and disqualified nominations no longer count. Dangal levels count under one award.
 module.exports = {
   CRITERIA_KEYS,
+  canViewAsCommittee,
   SCREENED_STATUSES,
   addNames,
   getNominationRow,

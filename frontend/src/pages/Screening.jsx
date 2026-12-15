@@ -14,7 +14,7 @@ import {
   Tag,
   Typography,
 } from 'antd'
-import { DocumentCard } from '../components/DocumentPreview'
+import { DocumentCard, NominationFormButton } from '../components/DocumentPreview'
 import PageHeader from '../components/PageHeader'
 import { useAccess } from '../hooks/useAccess'
 import { useApi } from '../hooks/useApi'
@@ -91,6 +91,12 @@ function ScoreModal({ nomination, onCancel, onSaved }) {
       okButtonProps={{ loading: saving }}
       onOk={() => form.submit()}
       onCancel={onCancel}
+      footer={(buttons) => (
+        <Flex gap={8} justify="space-between" align="center" wrap="wrap">
+          {nomination && <NominationFormButton nominationId={nomination.id} />}
+          <Flex gap={8}>{buttons}</Flex>
+        </Flex>
+      )}
     >
       {nomination && (
         <>

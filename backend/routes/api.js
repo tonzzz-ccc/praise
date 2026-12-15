@@ -367,7 +367,7 @@ router.post('/nominations/:id/disqualify', requirePermission('validation.review'
 
 // The filled-in official nomination form, as a PDF shown in the Validation viewer. Built on request
 // from the nomination and EMIS (nominator's name and e-signature); never saved.
-router.get('/nominations/:id/form', requirePermission('nominations', 'validation', 'coh_approval'), async (req, res) => {
+router.get('/nominations/:id/form', requirePermission('nominations', 'validation', 'coh_approval', 'screening'), async (req, res) => {
   const { bytes, fileName, signatureUse } = await nominationForm.buildNominationForm(req.params.id, req.user)
   await signatureAudit.recordUse(signatureUse, {
     actor: req.user,
