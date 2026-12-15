@@ -157,17 +157,11 @@ const nominationSubmitted = safely(async function nominationSubmitted(nomination
   })
 })
 
+// Nominators get no notifications (client request, 2026-12-15): they follow their nominations'
+// status on the Nominations page. Only the Secretariat, Committee, Chairperson and COH, and the
+// awardees themselves, are notified.
 const nominationValidated = safely(async function nominationValidated(nominationId, actor) {
   const nomination = await describeNomination(nominationId)
-  await notify({
-    recipients: [nomination.created_by],
-    actor,
-    type: 'nomination_validated',
-    title: 'Your nomination was validated',
-    message: `Your nomination of ${nomination.nominee_name} for ${nomination.award_name} passed validation and goes to the PRAISE Committee for screening.`,
-    link: '/nominations',
-    nominationId,
-  })
   await notify({
     permissions: ['screening'],
     actor,
@@ -177,34 +171,6 @@ const nominationValidated = safely(async function nominationValidated(nomination
     link: '/screening',
     nominationId,
   })
-})
-
-const nominationDisqualified = safely(async function nominationDisqualified(nominationId, actor) {
-  const nomination = await describeNomination(nominationId)
-  const remarks = nomination.remarks ? ` Remarks: ${nomination.remarks}` : ''
-  await notify({
-    recipients: [nomination.created_by],
-    actor,
-    type: 'nomination_disqualified',
-    title: 'Your nomination was disqualified',
-    message: `Your nomination of ${nomination.nominee_name} for ${nomination.award_name} was disqualified. Reason: ${nomination.disqualification_reason}.${remarks}`,
-    link: '/nominations',
-    nominationId,
-  })
-})
-
-// rows: the duplicate nominations that were closed, each with id and created_by.
-const duplicatesClosed = safely(async function duplicatesClosed(rows, validated) {
-  for (const row of rows) {
-    await notify({
-      recipients: [row.created_by],
-      type: 'nomination_closed',
-      title: 'Your nomination was closed',
-      message: `Another nomination of the same nominee for the same award (No. ${validated.id}) was validated, so your nomination No. ${row.id} was closed. No action is needed.`,
-      link: '/nominations',
-      nominationId: row.id,
-    })
-  }
 })
 
 // group: the finalized nominations from the screening list, with status and names.
@@ -255,15 +221,6 @@ const winnerSelected = safely(async function winnerSelected(nominationId, actor)
     title: 'Award winner picked',
     message: `The Chief of Hospital picked ${nomination.nominee_name} as the winner of ${nomination.award_name}. Set the conferment date when it is scheduled.`,
     link: '/endorsement',
-    nominationId,
-  })
-  await notify({
-    recipients: [nomination.created_by],
-    actor,
-    type: 'nominee_won',
-    title: 'Your nominee won',
-    message: `${nomination.nominee_name}, whom you nominated, was picked as the winner of ${nomination.award_name}.`,
-    link: '/nominations',
     nominationId,
   })
   await notify({
@@ -446,8 +403,6 @@ module.exports = {
   remove,
   nominationSubmitted,
   nominationValidated,
-  nominationDisqualified,
-  duplicatesClosed,
   screeningFinalized,
   awardEndorsed,
   endorsementWithdrawn,

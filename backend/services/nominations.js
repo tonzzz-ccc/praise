@@ -910,8 +910,6 @@ async function closeDuplicateNominations(nomination) {
     `Closed automatically: nomination No. ${nomination.id} for the same nominee and award was validated.`,
     closing.map((row) => row.id),
   ])
-  // Required here, not at the top: notifications.js requires this module.
-  await require('./notifications').duplicatesClosed(closing, nomination)
 }
 
 async function disqualifyNomination(nominationId, body, actor) {

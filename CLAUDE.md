@@ -88,6 +88,10 @@ starting data, safe to re-run), `backup-db` (mysqldump into `backend/backups/`),
 - Only the **Committee** screens. Only the **COH** selects winners. Only the **Secretariat**
   records the conferment date.
 - Treat `closed` like `disqualified` in counts.
+- **Nominators get no notifications** (client request, 2026-12-15): not when their nomination is
+  validated, disqualified, auto-closed or wins. They see the status on the Nominations page.
+  Notifications go to the Secretariat, Committee, Chairperson and COH, plus the awardees themselves
+  (`services/notifications.js`).
 
 ### Eligibility (`services/eligibility.js`)
 - Individual nominees: 3+ years of DOH service (from PDS work experience), Very Satisfactory or

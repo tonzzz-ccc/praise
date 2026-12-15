@@ -361,7 +361,6 @@ router.post('/nominations/:id/validate', requirePermission('validation.review'),
 
 router.post('/nominations/:id/disqualify', requirePermission('validation.review'), async (req, res) => {
   const nomination = await nominations.disqualifyNomination(req.params.id, req.body, req.user)
-  void notifications.nominationDisqualified(nomination.id, req.user)
   res.json(nomination)
 })
 
