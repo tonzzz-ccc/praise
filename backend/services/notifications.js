@@ -413,7 +413,7 @@ const committeeMemberAdded = safely(async function committeeMemberAdded(member, 
     type: 'committee_added',
     title: 'You were added to the PRAISE Committee',
     message: `You are now ${ROLE_NAMES[member.role] ?? 'a member'} of the PRAISE Committee for ${cycle?.name ?? 'this cycle'}.`,
-    link: member.role === 'secretariat' ? '/validation' : '/screening',
+    link: member.role === 'member' ? '/screening' : '/validation',
   })
 })
 
@@ -424,7 +424,7 @@ const committeeMemberReinstated = safely(async function committeeMemberReinstate
     type: 'committee_reinstated',
     title: 'You are back on the PRAISE Committee',
     message: `You were reinstated as ${ROLE_NAMES[member.role] ?? 'a member'} of the PRAISE Committee.`,
-    link: member.role === 'secretariat' ? '/validation' : '/screening',
+    link: member.role === 'member' ? '/screening' : '/validation',
   })
 })
 

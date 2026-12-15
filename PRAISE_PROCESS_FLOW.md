@@ -22,7 +22,7 @@ See also `CLAUDE.md` (rules for developers and AI assistants) and `backend/MIGRA
 |---|---|
 | Admin | Full access to everything; cannot be edited or removed through Access Management. Includes the built-in account set in `backend/.env` |
 | Secretariat | Manage award categories, validate or disqualify nominations, manage the committee, see screening results and finalize the shortlist, endorse to the COH, record conferment dates and plaque/grant/certificate releases, reports |
-| Committee member | Members score validated nominees (not in an award where they or their section are nominated). The Chairperson and Secretariat seats view the screening but do not score |
+| Committee member | Members score validated nominees (not in an award where they or their section are nominated). The Chairperson and Secretariat seats view the screening but do not score. The Chairperson has the same access as the Secretariat |
 | Chief of Hospital (COH) | Picks one winner per award from the endorsed nominees, and the COH Choice awardees. Logs in personally; nobody decides on the COH's behalf |
 | Nominator (employee/supervisor) | Create and submit nominations, delete own drafts |
 | Viewer | Read-only dashboard, nominations and reports |

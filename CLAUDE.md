@@ -131,6 +131,10 @@ starting data, safe to re-run), `backup-db` (mysqldump into `backend/backups/`),
 
 ### Committee
 - Fixed seats: 1 Chairperson, 3 Secretariat, 5 Members.
+- **The Chairperson has the same access as the Secretariat** (client request, 2026-12-15): the
+  Chairperson seat and the Secretariat seats get the Secretariat access role automatically while the
+  seat is active (`SEAT_ROLES` in `services/access.js`); Members get the Committee role. The
+  Chairperson still does not rate in screening.
 - **Conflict of interest is per award** (client request, 2026-12-14; replaces the old relief
   rule). A member who is nominated, or whose section is nominated, is **excluded from that award
   only**: they cannot validate or score its nominations, and their scores in it do not count

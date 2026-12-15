@@ -101,9 +101,9 @@ function combinePermissions(role, overrides) {
   return permissions
 }
 
-// A committee seat gives the matching access role automatically: the Secretariat seat gets the
-// Secretariat role, the Chairperson and Members get the Committee role.
-const SEAT_ROLES = { secretariat: SECRETARIAT_ROLE, chair: 'committee', member: 'committee' }
+// A committee seat gives the matching access role automatically: the Chairperson and the Secretariat
+// seats get the Secretariat role (client request, 2026-12-15), the Members get the Committee role.
+const SEAT_ROLES = { secretariat: SECRETARIAT_ROLE, chair: SECRETARIAT_ROLE, member: 'committee' }
 const SEAT_LABELS = { secretariat: 'Secretariat', chair: 'Chairperson', member: 'Member' }
 
 // Active seats in cycles that are not closed. Being removed, relieved, or the cycle closing ends
@@ -121,7 +121,7 @@ async function listCommitteeSeats(employeeId) {
 
 // What an employee can do: an assigned role, or by default Admin for EMIS admins and
 // Nominator for everyone else, plus or minus their own overrides. Admin always has everything.
-// A committee seat adds its role's permissions on top, and a Secretariat seat makes them Secretariat.
+// A committee seat adds its role's permissions on top, and a Chairperson or Secretariat seat makes them Secretariat.
 async function getUserAccess(employee) {
   const [[assignment]] = await db.query('SELECT role_id FROM praise_user_access WHERE employee_id = ?', [employee.id])
   const [rows] = await db.query(
