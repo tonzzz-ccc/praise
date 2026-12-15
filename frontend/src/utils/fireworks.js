@@ -3,9 +3,8 @@ const PARTICLE_COUNT = 28
 const DURATION_MS = 1000
 const GRAVITY = 260
 
-const FAREWELL_GROW_MS = 550
-const FAREWELL_MS = 1500
-const FAREWELL_FADE_MS = 450
+const FAREWELL_MS = 600
+const FAREWELL_FADE_MS = 300
 
 function prefersReducedMotion() {
   return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
@@ -73,11 +72,10 @@ export function playFireworks({ x, y }) {
   requestAnimationFrame(draw)
 }
 
-// Sign Out: an emerald circle grows from the account button until it covers the page, a short
-// "See you soon" with the person's name rises in the middle, then the person is signed out and the
-// veil fades away over the Login page. It always calls onDone (immediately when motion is reduced
-// or anything fails), so signing out is never blocked by the animation.
-export function playFarewell(onDone, { name, origin } = {}) {
+// Sign Out: the page softly fades to the background colour with a quiet "Signing out" line, the
+// person is signed out, and the veil fades away over the Login page. It always calls onDone
+// (immediately when motion is reduced or anything fails), so signing out is never blocked.
+export function playFarewell(onDone) {
   let done = false
   let overlay = null
   const finish = () => {
@@ -90,7 +88,6 @@ export function playFarewell(onDone, { name, origin } = {}) {
     }
     if (!overlay) return
     // The overlay sits on <body>, so it outlives the page and fades out over the Login page.
-    overlay.style.transition = `opacity ${FAREWELL_FADE_MS}ms ease`
     overlay.style.opacity = '0'
     setTimeout(() => overlay.remove(), FAREWELL_FADE_MS + 50)
   }
@@ -98,48 +95,18 @@ export function playFarewell(onDone, { name, origin } = {}) {
   try {
     if (prefersReducedMotion()) return finish()
 
-    const box = origin?.getBoundingClientRect?.()
-    const x = box ? box.left + box.width / 2 : window.innerWidth - 40
-    const y = box ? box.top + box.height / 2 : 36
-    // Far enough to cover the farthest corner of the screen.
-    const radius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y))
-
     overlay = document.createElement('div')
     overlay.setAttribute('aria-hidden', 'true')
     overlay.dataset.praiseFarewell = ''
+    overlay.textContent = 'Signing out…'
     overlay.style.cssText = [
       'position:fixed;inset:0;z-index:9999;pointer-events:all;cursor:progress',
-      'display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px',
-      'background:linear-gradient(135deg,#064e3b 0%,#065f46 55%,#047857 100%);color:#fff;font-family:inherit',
-      `clip-path:circle(0px at ${x}px ${y}px)`,
-      `transition:clip-path ${FAREWELL_GROW_MS}ms cubic-bezier(0.65,0,0.35,1)`,
+      'display:flex;align-items:center;justify-content:center',
+      'background:var(--p-bg,#f5f5f7);color:var(--p-muted,#6b7280);font-family:inherit;font-size:14px',
+      `opacity:0;transition:opacity ${FAREWELL_FADE_MS}ms ease`,
     ].join(';')
-
-    const line = (text, css) => {
-      const element = document.createElement('div')
-      element.textContent = text
-      element.style.cssText = `opacity:0;transform:translateY(12px);transition:opacity 420ms ease,transform 420ms cubic-bezier(0.2,0.8,0.2,1);${css}`
-      overlay.append(element)
-      return element
-    }
-    const lines = [
-      line('👋', 'font-size:40px;line-height:1;margin-bottom:6px'),
-      line('See you soon', 'font-size:26px;font-weight:600;letter-spacing:-0.01em'),
-      ...(name ? [line(name, 'font-size:15px;color:#a7f3d0')] : []),
-    ]
     document.body.appendChild(overlay)
-
-    requestAnimationFrame(() =>
-      requestAnimationFrame(() => {
-        overlay.style.clipPath = `circle(${radius}px at ${x}px ${y}px)`
-      }),
-    )
-    lines.forEach((element, index) => {
-      setTimeout(() => {
-        element.style.opacity = '1'
-        element.style.transform = 'none'
-      }, FAREWELL_GROW_MS - 150 + index * 90)
-    })
+    requestAnimationFrame(() => requestAnimationFrame(() => (overlay.style.opacity = '1')))
 
     setTimeout(finish, FAREWELL_MS)
   } catch {

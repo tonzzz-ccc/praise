@@ -147,10 +147,9 @@ export default function MainLayout() {
   const sidebarLogo = brandingLogo(branding, 'sidebar')
   const themeMode = useThemeMode()
 
-  // Play the farewell from the account button, then sign out. playFarewell signs out immediately if
-  // motion is reduced or the animation cannot run, so logout is never blocked.
-  const handleSignOut = () =>
-    playFarewell(signOut, { name: me?.name, origin: document.querySelector('.praise-header-account') })
+  // Fade out, then sign out. playFarewell signs out immediately if motion is reduced or the
+  // animation cannot run, so logout is never blocked.
+  const handleSignOut = () => playFarewell(signOut)
 
   const categories = visibleNavigation(can)
   const activePath = findActivePath(
