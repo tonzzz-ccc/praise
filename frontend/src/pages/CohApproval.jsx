@@ -43,9 +43,9 @@ export default function CohApproval() {
   function pickWinner(award, nomination) {
     const others = award.nominations.filter((row) => row.id !== nomination.id)
     confirmAction({
-      title: `Pick ${nomination.nominee_name} as the winner of ${award.award_name}?`,
+      title: `Select ${nomination.nominee_name} as the awardee of ${award.award_name}?`,
       content: `${others.length > 0 ? `${others.map((row) => row.nominee_name).join(', ')} will be marked not selected. ` : ''}You can change your selection until the Secretariat records the conferment.`,
-      okText: 'Pick as winner',
+      okText: 'Select as awardee',
       action: () => selectAwardWinner(nomination.id),
     })
   }
@@ -76,7 +76,7 @@ export default function CohApproval() {
             </Button>
             {canDecide && open && (
               <Button type="primary" size="small" onClick={() => pickWinner(award, row)}>
-                Pick as winner
+                Select as awardee
               </Button>
             )}
           </Flex>
@@ -107,10 +107,10 @@ export default function CohApproval() {
           <Flex justify="space-between" align="start" gap={12} wrap="wrap" style={{ marginBottom: 16 }}>
             <Typography.Text type="secondary">
               {winner
-                ? `${winner.nominee_name} was picked as the winner on ${formatDate(winner.coh_decided_at)}.${
+                ? `${winner.nominee_name} was selected as the awardee on ${formatDate(winner.coh_decided_at)}.${
                     winner.can_change ? '' : ' The Secretariat has recorded the conferment, so this can no longer be changed.'
                   }`
-                : 'Open each nominee\'s qualifications, then pick one winner for this award. The other nominees will be marked not selected.'}
+                : 'Open each nominee\'s qualifications, then select one awardee for this award. The other nominees will be marked not selected.'}
             </Typography.Text>
             {canDecide && winner?.can_change && (
               <Button icon={<SwapOutlined />} onClick={() => changeSelection(award, winner)}>
@@ -158,7 +158,7 @@ export default function CohApproval() {
               title="No award has been endorsed to you for this cycle yet."
               description={
                 <>
-                  Each award gets its own tab here, with a Pick as winner button, once the Secretariat endorses its shortlist to you.
+                  Each award gets its own tab here, with a Select as awardee button, once the Secretariat endorses its shortlist to you.
                   You will also get a notification.
                   {data.upcoming?.length > 0 && (
                     <ul style={{ margin: '8px 0 0', paddingInlineStart: 20 }}>
