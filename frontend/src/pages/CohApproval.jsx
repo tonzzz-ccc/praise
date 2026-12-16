@@ -52,8 +52,8 @@ export default function CohApproval() {
 
   function changeSelection(award, winner) {
     confirmAction({
-      title: `Change the winner of ${award.award_name}?`,
-      content: `${winner.nominee_name} will no longer be the winner. All endorsed nominees of this award go back to "To decide" so you can pick again.`,
+      title: `Change the awardee of ${award.award_name}?`,
+      content: `${winner.nominee_name} will no longer be the awardee. All endorsed nominees of this award go back to "To decide" so you can select again.`,
       okText: 'Change selection',
       action: () => reopenAward(winner.id),
     })
@@ -136,7 +136,7 @@ export default function CohApproval() {
       {modalHolder}
       <PageHeader
         title="COH Approval"
-        subtitle="Review the nominees the Secretariat endorsed for each award and pick one winner. The COH Choice picks are on their own page."
+        subtitle="Review the nominees the Secretariat endorsed for each award and select one awardee. The COH Choice picks are on their own page."
       />
 
       <Flex className="page-filters" gap={8} wrap="wrap" style={{ marginBottom: 16 }}>
