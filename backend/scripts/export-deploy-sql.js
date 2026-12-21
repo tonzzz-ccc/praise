@@ -78,6 +78,10 @@ sql(format('SET @new_sort = (?) = 0;', [tableHas('praise_award_categories', 'col
 alterIfMissing(tableHas('praise_award_categories', 'column', 'sort_order'), 'ALTER TABLE praise_award_categories ADD COLUMN sort_order INT NOT NULL DEFAULT 0 AFTER criteria_weights')
 sql('UPDATE praise_award_categories SET sort_order = id WHERE @new_sort;')
 alterIfMissing(tableHas('praise_screening_scores', 'column', 'remarks'), 'ALTER TABLE praise_screening_scores ADD COLUMN remarks TEXT NULL AFTER scores')
+alterIfMissing(
+  "SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'praise_signature_audit' AND column_name = 'action' AND column_type LIKE '%''signed''%'",
+  "ALTER TABLE praise_signature_audit MODIFY COLUMN action ENUM('viewed', 'downloaded', 'signed') NOT NULL",
+)
 alterIfMissing(tableHas('praise_nominations', 'column', 'created_by'), 'ALTER TABLE praise_nominations ADD COLUMN created_by VARCHAR(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL AFTER nominator_name')
 sql('UPDATE praise_nominations SET created_by = nominator_employee_id WHERE created_by IS NULL AND @backfill_created_by;')
 alterIfMissing(tableHas('praise_award_cycles', 'column', 'ceremony_date'), 'ALTER TABLE praise_award_cycles ADD COLUMN ceremony_date DATE NULL AFTER nomination_end')

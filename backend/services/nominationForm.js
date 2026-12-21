@@ -334,4 +334,4 @@ async function buildNominationForm(nominationId, actor) {
   return { bytes: await doc.save(), fileName: `Nomination ${nomination.id} - ${category.name}.pdf`, signatureUse }
 }
 
-module.exports = { buildNominationForm }
+module.exports = { buildNominationForm, makeSafe, wrap }

@@ -1,0 +1,6 @@
+/* The committee rating form's status and buttons, below an award's nominees in Screening. */
+.rating-form-panel {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--p-line-2);
+}

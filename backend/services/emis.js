@@ -75,6 +75,42 @@ async function getActiveSignature(employeeId) {
   return row ?? null
 }
 
+// One exact signature version, for a document already signed with it (it may since have been
+// replaced or revoked in EMIS). Read only.
+async function getSignatureVersion(signatureId, employeeId) {
+  const [[row]] = await db.query(
+    'SELECT id, version_number, image_hash, image, mime_type FROM user_signatures WHERE id = ? AND user_id = ?',
+    [signatureId, employeeId],
+  )
+  return row ?? null
+}
+
+// Which of these employees have an e-signature they can sign with, as a Set of IDs.
+async function listSignatureOwners(employeeIds) {
+  if (employeeIds.length === 0) return new Set()
+  const [rows] = await db.query(
+    `SELECT DISTINCT user_id FROM user_signatures
+     WHERE user_id IN (?) AND active_flag = 1 AND revoked_at IS NULL AND image IS NOT NULL`,
+    [employeeIds],
+  )
+  return new Set(rows.map((row) => row.user_id))
+}
+
+// Names as printed on official forms: a Map of ID to { name: 'Juan D. Cruz JR', credentials: 'RN, MAN' }.
+async function getOfficialNames(employeeIds) {
+  if (employeeIds.length === 0) return new Map()
+  const [rows] = await db.query('SELECT user_id, firstname, middlename, lastname, extension, suffix FROM users WHERE user_id IN (?)', [
+    employeeIds,
+  ])
+  return new Map(
+    rows.map((row) => {
+      const initial = row.middlename?.trim().match(/^\p{L}/u)?.[0]
+      const parts = [row.firstname?.trim(), initial && `${initial.toUpperCase()}.`, row.lastname?.trim(), row.extension?.trim()]
+      return [row.user_id, { name: parts.filter(Boolean).join(' '), credentials: row.suffix?.trim() || null }]
+    }),
+  )
+}
+
 async function getEmployeeNames() {
   const employees = await queryEmployees()
   return new Map(employees.map((employee) => [employee.id, employee.name]))
@@ -195,9 +231,12 @@ module.exports = {
   listImmediateSupervisors,
   getEmployeeNames,
   getLoginAccount,
+  getOfficialNames,
   getPdsRecords,
+  getSignatureVersion,
   listActiveEmployees,
   listAllEmployees,
   listDivisions,
   listSections,
+  listSignatureOwners,
 }

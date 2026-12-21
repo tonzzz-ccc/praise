@@ -115,6 +115,10 @@ Role permissions are seeded by `backend/scripts/accessSeed.js` and can be change
    have its own weights; they lock once scoring starts). A rating earns that share of the
    criterion's weight, e.g. 3 on a 30% criterion = 22.5%. Totals are out of 100% and averaged
    across members. Scores are visible only to the Secretariat (screening.results).
+   Rating form: when the Members have finished rating an award, the Secretariat views the official
+   rating form (averages per criterion and total), picks the signatories (Members and the Chairperson, not
+   the Secretariat seats) and sends it. Each signatory signs from their own account with their EMIS e-signature. The ratings on it
+   are locked until the Secretariat recalls it. Signing is not required before finalizing.
    The Secretariat finalizes each award, and Dangal Level I and Level II separately: the highest
    average is shortlisted; on a tie the Secretariat chooses among the tied nominees.
    - selected -> status: shortlisted
@@ -215,6 +219,7 @@ PRAISE tables (all in the same database, see `backend/sql/praise_schema.sql` for
 - `praise_nomination_documents` (doc_type, criterion, file info, is_verified, verified_by). Files are stored in `backend/uploads/`.
 - `praise_committee_members` (cycle_id, employee_id, role chair/secretariat/member, status active/relieved)
 - `praise_screening_scores` (one row per member per nomination; scores JSON 0-4 per criterion)
+- `praise_rating_forms` (one per award sent for signature: averages as sent, sent and recalled by/at), `praise_rating_form_signatories` (who signs, EMIS signature version used, signed_at)
 - `praise_coh_choices` (cycle_id, choice_type section/employee, conferment date, certificate_released_on)
 - `praise_access_roles`, `praise_role_permissions`, `praise_user_access`, `praise_user_permission_overrides` (Access Management)
 - `praise_sessions` (login sessions), `praise_notifications` (in-app notifications), `praise_setup_steps`
@@ -231,7 +236,7 @@ Business rules enforced in application code (`backend/services/`): eligibility c
 | Nominations list and Nomination form | Done. Live eligibility panel, documents per criterion, nominators can delete their own drafts |
 | Validation | Done. Document checklist (types read-only), the filled-in official nomination form as a PDF (nominator's name and e-signature from EMIS), validate or disqualify with reason. Nobody reviews a nomination they are the nominee, nominator or a group member of |
 | Committee | Done. Roster per cycle (1 Chairperson, 3 Secretariat, 5 Members, no alternates), shows the awards each member is excluded from, remove a mistaken entry, reinstate a member relieved before 2026-12-14 |
-| Screening | Done. 0-4 rating matrix, results for the Secretariat, finalize per award/level |
+| Screening | Done. 0-4 rating matrix, results for the Secretariat, rating form PDF with e-signatures, finalize per award/level |
 | Endorsement | Done |
 | COH Approval | Done. One winner per endorsed award |
 | COH Choice | Done. Own page: the COH Choice section, permanent employee, COS employee and committee (certificate only) |

@@ -16,6 +16,7 @@ const realtime = require('../services/realtime')
 const records = require('../services/records')
 const screening = require('../services/screening')
 const nominationForm = require('../services/nominationForm')
+const ratingForm = require('../services/ratingForm')
 const signatureAudit = require('../services/signatureAudit')
 const systemSettings = require('../services/systemSettings')
 const profilePhotos = require('../services/profilePhotos')
@@ -194,7 +195,9 @@ router.delete('/committee/:id', requirePermission('committee.manage'), async (re
 })
 
 router.get('/screening', requirePermission('screening'), async (req, res) => {
-  res.json(await screening.listScreening(cycleIdFrom(req), req.user, access.hasPermission(req.user, 'screening.results')))
+  const canSeeResults = access.hasPermission(req.user, 'screening.results')
+  const result = await screening.listScreening(cycleIdFrom(req), req.user, canSeeResults)
+  res.json({ ...result, rating_forms: await ratingForm.listRatingForms(result, req.user, canSeeResults) })
 })
 
 router.put('/screening/:nominationId/score', requirePermission('screening'), async (req, res) => {
@@ -205,6 +208,51 @@ router.post('/screening/finalize', requirePermission('screening.results'), async
   const result = await screening.finalizeGroup(req.body, req.user)
   void notifications.screeningFinalized(result.nominations.filter((nomination) => nomination.group_key === req.body.group_key), req.user)
   res.json(result)
+})
+
+// The committee rating form of one award: the Secretariat previews it, sends it to the signatories
+// and can recall it. Each signatory opens and signs it; the service checks they are one.
+const requestInfo = (req) => ({ ip: req.ip, userAgent: req.get('user-agent') })
+
+async function sendRatingForm(req, res, { bytes, fileName, signatureUses }) {
+  const isDownload = req.query.download === '1'
+  for (const use of signatureUses) {
+    await signatureAudit.recordUse(use, { ...requestInfo(req), actor: req.user, action: isDownload ? 'downloaded' : 'viewed' })
+  }
+  res.set({
+    'Content-Type': 'application/pdf',
+    'Content-Disposition': `${isDownload ? 'attachment' : 'inline'}; filename*=UTF-8''${encodeURIComponent(fileName)}`,
+    'Cache-Control': 'no-store',
+    'X-Content-Type-Options': 'nosniff',
+  })
+  res.send(Buffer.from(bytes))
+}
+
+router.get('/screening/rating-forms/preview', requirePermission('screening.results'), async (req, res) => {
+  await sendRatingForm(req, res, await ratingForm.buildPreview(cycleIdFrom(req), String(req.query.group_key ?? ''), req.user))
+})
+
+router.get('/screening/rating-forms/:id/file', requirePermission('screening'), async (req, res) => {
+  const canSeeResults = access.hasPermission(req.user, 'screening.results')
+  await sendRatingForm(req, res, await ratingForm.buildSentForm(req.params.id, req.user, canSeeResults))
+})
+
+router.post('/screening/rating-forms', requirePermission('screening.results'), async (req, res) => {
+  const form = await ratingForm.sendForm(req.body, req.user)
+  void notifications.ratingFormSent(form, req.user)
+  res.status(201).json({ id: form.id })
+})
+
+router.post('/screening/rating-forms/:id/sign', requirePermission('screening'), async (req, res) => {
+  const form = await ratingForm.signForm(req.params.id, req.user, requestInfo(req))
+  void notifications.ratingFormSigned(form, req.user)
+  res.json({ id: form.id })
+})
+
+router.post('/screening/rating-forms/:id/recall', requirePermission('screening.results'), async (req, res) => {
+  const form = await ratingForm.recallForm(req.params.id, req.user)
+  void notifications.ratingFormRecalled(form, req.user)
+  res.json({ id: form.id })
 })
 
 // Secretariat: endorse each award's shortlist to the Chief of Hospital, and record conferment dates.

@@ -97,6 +97,12 @@ async function main() {
     await connection.query('ALTER TABLE praise_screening_scores ADD COLUMN remarks TEXT NULL AFTER scores')
   }
 
+  // Databases created before the audit trail recorded signing (committee rating form).
+  const [[auditAction]] = await connection.query("SHOW COLUMNS FROM praise_signature_audit LIKE 'action'")
+  if (!auditAction.Type.includes("'signed'")) {
+    await connection.query("ALTER TABLE praise_signature_audit MODIFY COLUMN action ENUM('viewed', 'downloaded', 'signed') NOT NULL")
+  }
+
   // Databases created before duplicate nominations were closed automatically ('closed' status).
   const [[statusColumn]] = await connection.query("SHOW COLUMNS FROM praise_nominations LIKE 'status'")
   if (!statusColumn.Type.includes("'closed'")) {

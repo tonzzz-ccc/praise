@@ -5,15 +5,16 @@ const { db } = require('../config/db')
 const { getEmployeeNames } = require('./emis')
 const { HttpError } = require('./nominations')
 
-const DOCUMENT_TYPES = { nomination_form: 'Nomination form' }
+const DOCUMENT_TYPES = { nomination_form: 'Nomination form', rating_form: 'Committee rating form' }
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/
 const MAX_PAGE_SIZE = 100
 
 // use: what buildNominationForm reports as signatureUse. Called before the document is sent, so a
-// signed document never leaves without its audit row.
-async function recordUse(use, { actor, action, ip, userAgent }) {
+// signed document never leaves without its audit row. connection: pass one to record it in the
+// same transaction as the signing.
+async function recordUse(use, { actor, action, ip, userAgent }, connection = db) {
   if (!use) return
-  await db.query('INSERT INTO praise_signature_audit SET ?', [
+  await connection.query('INSERT INTO praise_signature_audit SET ?', [
     {
       ...use,
       document_ref: use.document_ref?.slice(0, 255) ?? null,
@@ -44,7 +45,7 @@ async function listUses(query = {}) {
     where.push('document_type = ?')
     values.push(query.document_type)
   }
-  if (['viewed', 'downloaded'].includes(query.action)) {
+  if (['viewed', 'downloaded', 'signed'].includes(query.action)) {
     where.push('action = ?')
     values.push(query.action)
   }

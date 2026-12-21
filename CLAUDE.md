@@ -162,6 +162,18 @@ starting data, safe to re-run), `backup-db` (mysqldump into `backend/backups/`),
   (button at the bottom left of the rating dialog; client request, 2026-12-15). They still
   cannot open the full nomination.
 
+- **Rating form** (client request, 2026-12-21): once every Member who can rate has rated every nominee
+  of an award (or it is finalized), the Secretariat can view the official MTRC rating form (averages
+  per criterion and total; Remarks left blank), choose its signatories from the active Members and
+  the Chairperson (the Secretariat seats do not sign; suggested: whoever rated, and the Chairperson) and send it for signature
+  (`services/ratingForm.js`, `components/RatingFormPanel.jsx`). Each signatory is notified and
+  **signs personally** with their EMIS e-signature; nobody signs for them. Someone excluded from the
+  award cannot sign its form. Signatories see the averages on the form they were sent, an exception
+  to "scores are visible only to the Secretariat"; they still do not see individual ratings.
+  Sending freezes the numbers and **locks those ratings** until the Secretariat recalls the form,
+  which voids its signatures. Signing is not required before finalizing. Every signing, view and
+  download is in the E-signature Audit Trail.
+
 ### COH approval (`pages/CohApproval.jsx`, `services/awarding.js`)
 - The COH has a separate module and logs in personally. The Secretariat does not decide for them.
 - The COH picks **one winner per award** overall (not per Dangal level) from the endorsed list.

@@ -42,21 +42,31 @@ function usePdfViewer() {
   return { open, render }
 }
 
-// Opens the filled-in official nomination form (built by the server as a PDF) in the viewer.
-export function NominationFormButton({ nominationId, ...buttonProps }) {
+// A button that opens a PDF built by the server in the viewer.
+export function PdfButton({ title, subtitle, fileUrl, downloadUrl, children, ...buttonProps }) {
   const viewer = usePdfViewer()
   return (
     <>
       <Button icon={<FilePdfOutlined />} onClick={viewer.open} {...buttonProps}>
-        Nomination form
+        {children}
       </Button>
-      {viewer.render({
-        title: `Nomination Form · No. ${nominationId}`,
-        subtitle: 'Filled in from the nomination. The nominator’s name and e-signature come from EMIS.',
-        fileUrl: nominationFormUrl(nominationId),
-        downloadUrl: nominationFormUrl(nominationId, { download: true }),
-      })}
+      {viewer.render({ title, subtitle, fileUrl, downloadUrl })}
     </>
+  )
+}
+
+// Opens the filled-in official nomination form in the viewer.
+export function NominationFormButton({ nominationId, ...buttonProps }) {
+  return (
+    <PdfButton
+      title={`Nomination Form · No. ${nominationId}`}
+      subtitle="Filled in from the nomination. The nominator’s name and e-signature come from EMIS."
+      fileUrl={nominationFormUrl(nominationId)}
+      downloadUrl={nominationFormUrl(nominationId, { download: true })}
+      {...buttonProps}
+    >
+      Nomination form
+    </PdfButton>
   )
 }
 

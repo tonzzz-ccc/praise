@@ -54,6 +54,8 @@ async function remove() {
   }
   const [documents] = await db.query('SELECT file_path FROM praise_nomination_documents WHERE nomination_id IN (?)', [ids])
   const [notices] = await db.query('DELETE FROM praise_notifications WHERE nomination_id IN (?)', [ids])
+  // Rating forms sent for test nominees (their signatories go with them, ON DELETE CASCADE).
+  await db.query("DELETE FROM praise_rating_forms WHERE JSON_OVERLAPS(JSON_EXTRACT(snapshot, '$.rows[*].nomination_id'), ?)", [JSON.stringify(ids)])
   // Members, documents and scores go with their nomination (ON DELETE CASCADE).
   const [deleted] = await db.query('DELETE FROM praise_nominations WHERE id IN (?)', [ids])
   let files = 0

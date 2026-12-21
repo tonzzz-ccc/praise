@@ -174,6 +174,44 @@ CREATE TABLE IF NOT EXISTS praise_screening_scores (
   CONSTRAINT fk_praise_score_member FOREIGN KEY (committee_member_id) REFERENCES praise_committee_members (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
+-- The committee rating form sent for signature, one per award and grant level (group_key is
+-- category_id:tier_id). snapshot holds the averages as sent. A recalled form stays on record, and
+-- at most one per award is not recalled (checked by the app). sent_by and recalled_by can be the
+-- built-in Admin, so they have no foreign key.
+CREATE TABLE IF NOT EXISTS praise_rating_forms (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  cycle_id INT NOT NULL,
+  category_id INT NOT NULL,
+  group_key VARCHAR(30) NOT NULL,
+  snapshot JSON NOT NULL,
+  sent_by VARCHAR(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL,
+  sent_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  recalled_by VARCHAR(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL,
+  recalled_at DATETIME NULL,
+  KEY idx_rating_form_award (cycle_id, group_key),
+  CONSTRAINT fk_praise_rating_form_cycle FOREIGN KEY (cycle_id) REFERENCES praise_award_cycles (id),
+  CONSTRAINT fk_praise_rating_form_category FOREIGN KEY (category_id) REFERENCES praise_award_categories (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- Who signs each rating form, and which EMIS e-signature version they signed with. employee_id
+-- references emis.users.user_id and signature_id emis.user_signatures.id (no foreign keys, so EMIS
+-- can tidy its tables).
+CREATE TABLE IF NOT EXISTS praise_rating_form_signatories (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  form_id INT NOT NULL,
+  employee_id VARCHAR(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL,
+  role ENUM('chair', 'secretariat', 'member') NOT NULL,
+  signatory_name VARCHAR(255) NOT NULL,
+  credentials VARCHAR(255) NULL,
+  position INT NOT NULL,
+  signature_id INT NULL,
+  signature_version INT NULL,
+  image_hash CHAR(64) NULL,
+  signed_at DATETIME NULL,
+  UNIQUE KEY uq_rating_form_signatory (form_id, employee_id),
+  CONSTRAINT fk_praise_signatory_form FOREIGN KEY (form_id) REFERENCES praise_rating_forms (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
 -- COH Choice: the Chief of Hospital's own awardees per cycle, chosen without a nomination: one
 -- section (no conditions), one permanent and one COS employee (choice_type 'employee' and 'cos')
 -- with at least 3 years in the center, and one committee of the center (a name typed in, with an
@@ -237,7 +275,7 @@ CREATE TABLE IF NOT EXISTS praise_user_permission_overrides (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- E-signature audit trail: every time PRAISE puts an employee's EMIS e-signature on a document
--- (today the nomination form PDF). PRAISE does not write EMIS's signature_usage_log, so it keeps
+-- (the nomination form and the committee rating form). PRAISE does not write EMIS's signature_usage_log, so it keeps
 -- its own. Rows are only ever added. signer_id and performed_by reference emis.users.user_id;
 -- signature_id references emis.user_signatures.id (no foreign keys, so EMIS can tidy its tables).
 CREATE TABLE IF NOT EXISTS praise_signature_audit (
@@ -250,7 +288,7 @@ CREATE TABLE IF NOT EXISTS praise_signature_audit (
   document_type VARCHAR(50) NOT NULL,
   document_id VARCHAR(100) NOT NULL,
   document_ref VARCHAR(255) NULL,
-  action ENUM('viewed', 'downloaded') NOT NULL,
+  action ENUM('viewed', 'downloaded', 'signed') NOT NULL,
   used_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
   ip_address VARCHAR(45) NULL,
   user_agent VARCHAR(255) NULL,
@@ -318,6 +356,9 @@ PREPARE s FROM @stmt; EXECUTE s; DEALLOCATE PREPARE s;
 UPDATE praise_award_categories SET sort_order = id WHERE @new_sort;
 SET @missing = (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'praise_screening_scores' AND column_name = 'remarks') = 0;
 SET @stmt = IF(@missing, 'ALTER TABLE praise_screening_scores ADD COLUMN remarks TEXT NULL AFTER scores', 'DO 0');
+PREPARE s FROM @stmt; EXECUTE s; DEALLOCATE PREPARE s;
+SET @missing = (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'praise_signature_audit' AND column_name = 'action' AND column_type LIKE '%''signed''%') = 0;
+SET @stmt = IF(@missing, 'ALTER TABLE praise_signature_audit MODIFY COLUMN action ENUM(\'viewed\', \'downloaded\', \'signed\') NOT NULL', 'DO 0');
 PREPARE s FROM @stmt; EXECUTE s; DEALLOCATE PREPARE s;
 SET @missing = (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'praise_nominations' AND column_name = 'created_by') = 0;
 SET @stmt = IF(@missing, 'ALTER TABLE praise_nominations ADD COLUMN created_by VARCHAR(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL AFTER nominator_name', 'DO 0');

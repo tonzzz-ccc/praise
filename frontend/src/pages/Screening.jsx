@@ -16,6 +16,7 @@ import {
 } from 'antd'
 import { DocumentCard, NominationFormButton } from '../components/DocumentPreview'
 import PageHeader from '../components/PageHeader'
+import RatingFormPanel from '../components/RatingFormPanel'
 import { useAccess } from '../hooks/useAccess'
 import { useApi } from '../hooks/useApi'
 import { defaultCycle } from '../hooks/useCycleChoice'
@@ -102,8 +103,8 @@ function ScoreModal({ nomination, onCancel, onSaved }) {
         <>
           <Typography.Paragraph type="secondary">
             {nomination.award_name}. Rate each criterion using the rating matrix, from 0 (No evidence) to 4
-            (Exceptional evidence). You can change your rating until the Secretariat finalizes this award. Other members
-            cannot see your rating.
+            (Exceptional evidence). You can change your rating until the Secretariat finalizes this award or sends its
+            rating form for signature. Other members cannot see your rating.
           </Typography.Paragraph>
           {error && <Alert type="error" title={error} style={{ marginBottom: 16 }} />}
           <Form
@@ -355,6 +356,7 @@ export default function Screening() {
             // The member, or their section, is nominated in this award, so they take no part in it.
             const excluded = isRater && group.rows.some((row) => row.is_excluded)
             const rated = rateable.filter((row) => row.my_total !== null).length
+            const ratingForm = data.rating_forms.find((item) => item.group_key === group.key)
             const showProgress = isRater && open && rateable.length > 0
             return (
               <Card
@@ -398,6 +400,15 @@ export default function Screening() {
                   scroll={tableScroll}
                   expandable={canSeeResults ? { expandedRowRender: (row) => <MemberScores nomination={row} /> } : undefined}
                 />
+                {ratingForm && (
+                  <RatingFormPanel
+                    group={group}
+                    cycleId={cycleId}
+                    info={ratingForm}
+                    canManage={canSeeResults}
+                    onChanged={reload}
+                  />
+                )}
               </Card>
             )
           })}

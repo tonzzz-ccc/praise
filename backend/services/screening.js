@@ -54,6 +54,13 @@ async function loadScores(nominationIds) {
   return rows.filter((row) => !conflicts.has(conflictKey(row.cycle_id, row.category_id, row.employee_id)))
 }
 
+// Nominations on a rating form that is out for signature (services/ratingForm.js). Their ratings
+// are locked until the Secretariat recalls the form.
+async function listLockedNominations(cycleId) {
+  const [forms] = await db.query('SELECT snapshot FROM praise_rating_forms WHERE cycle_id = ? AND recalled_at IS NULL', [cycleId])
+  return new Set(forms.flatMap((form) => form.snapshot.rows.map((row) => row.nomination_id)))
+}
+
 // Every member sees their own scores. Only someone allowed to see results (the Secretariat)
 // sees everyone's scores, the averages and the ranking.
 async function listScreening(cycleId, actor, canSeeResults) {
@@ -79,6 +86,7 @@ async function listScreening(cycleId, actor, canSeeResults) {
     'SELECT id, nomination_id, criterion, doc_type, file_name, mime_type, file_size FROM praise_nomination_documents WHERE nomination_id IN (?) ORDER BY id',
     [rows.length ? rows.map((row) => row.id) : [0]],
   )
+  const locked = await listLockedNominations(cycle.id)
   const lookups = await loadLookups()
   const scores = await loadScores(rows.map((row) => row.id))
   const nameOf = (employeeId) => lookups.names.get(employeeId) ?? employeeId
@@ -94,6 +102,10 @@ async function listScreening(cycleId, actor, canSeeResults) {
     const excluded = isExcluded(row, actor.id)
     const mine = membership && scores.find((score) => score.nomination_id === row.id && score.committee_member_id === membership.id)
     const all = scores.filter((score) => score.nomination_id === row.id)
+    // Active members who can score this nominee (not excluded from the award, not its nominator).
+    const scorers = activeMembers.filter(
+      (member) => !isExcluded(row, member.employee_id) && member.employee_id !== row.nominator_employee_id,
+    )
     const { form_responses: responses, eligibility_snapshot: _snapshot, ...rest } = addNames(row, lookups)
 
     return {
@@ -104,7 +116,7 @@ async function listScreening(cycleId, actor, canSeeResults) {
       my_scores: mine?.scores ?? null,
       my_total: mine ? weightedTotal(mine.scores, weights) : null,
       can_score: Boolean(
-        membership?.status === 'active' && RATING_ROLES.includes(membership.role) && row.status === 'validated' && !isOwn && !excluded,
+        membership?.status === 'active' && RATING_ROLES.includes(membership.role) && row.status === 'validated' && !isOwn && !excluded && !locked.has(row.id),
       ),
       is_own_nomination: isOwn,
       is_excluded: excluded,
@@ -122,10 +134,11 @@ async function listScreening(cycleId, actor, canSeeResults) {
           total: weightedTotal(score.scores, weights),
         })),
         average: average(all.map((score) => weightedTotal(score.scores, weights))),
-        // Active members who can score this nominee (not excluded from the award, not its nominator).
-        scorers: activeMembers.filter(
-          (member) => !isExcluded(row, member.employee_id) && member.employee_id !== row.nominator_employee_id,
-        ).length,
+        scorers: scorers.length,
+        // Rated by everyone who can, or already finalized: ready for the rating form.
+        is_fully_rated:
+          all.length > 0 &&
+          (row.status !== 'validated' || scorers.every((member) => all.some((score) => score.employee_id === member.employee_id))),
       }),
     }
   })
@@ -157,7 +170,8 @@ function cleanScores(body) {
   return scores
 }
 
-// A member can change their scores until the Secretariat finalizes the award.
+// A member can change their scores until the Secretariat finalizes the award or sends its rating
+// form for signature.
 async function saveScore(nominationId, body, actor) {
   const scores = cleanScores(body)
   const nomination = await getNominationRow(nominationId)
@@ -172,6 +186,10 @@ async function saveScore(nominationId, body, actor) {
   if (await isOwnNomination(nomination, actor)) throw new HttpError(403, 'You cannot score a nomination you are part of.')
   if (await hasAwardConflict(nomination, actor.id)) {
     throw new HttpError(403, 'You, or your section, are nominated for this award, so you take no part in screening it.')
+  }
+
+  if ((await listLockedNominations(nomination.cycle_id)).has(nomination.id)) {
+    throw new HttpError(409, 'The rating form for this award is out for signature, so its ratings are locked.')
   }
 
   await db.query(

@@ -188,6 +188,42 @@ const screeningFinalized = safely(async function screeningFinalized(group, actor
   })
 })
 
+// The committee rating form (services/ratingForm.js): each signatory is asked to sign, and the
+// Secretariat hears when everyone has.
+const ratingFormSent = safely(async function ratingFormSent(form, actor) {
+  await notify({
+    recipients: form.signatories,
+    actor,
+    type: 'rating_form_to_sign',
+    title: 'Rating form ready for your signature',
+    message: `The rating form for ${form.award_name} needs your e-signature. Open Committee Screening to review and sign it.`,
+    link: '/screening',
+  })
+})
+
+const ratingFormSigned = safely(async function ratingFormSigned(form, actor) {
+  if (!form.is_complete) return
+  await notify({
+    permissions: ['screening.results'],
+    actor,
+    type: 'rating_form_signed',
+    title: 'Rating form fully signed',
+    message: `Every signatory has signed the rating form for ${form.award_name}.`,
+    link: '/screening',
+  })
+})
+
+const ratingFormRecalled = safely(async function ratingFormRecalled(form, actor) {
+  await notify({
+    recipients: form.signatories,
+    actor,
+    type: 'rating_form_recalled',
+    title: 'Rating form recalled',
+    message: `The Secretariat recalled the rating form for ${form.award_name}. Signatures on it no longer count. You will be notified if a new one needs your signature.`,
+    link: '/screening',
+  })
+})
+
 const awardEndorsed = safely(async function awardEndorsed({ category_id: categoryId }, actor) {
   const award = await categoryName(Number(categoryId))
   await notify({
@@ -404,6 +440,9 @@ module.exports = {
   nominationSubmitted,
   nominationValidated,
   screeningFinalized,
+  ratingFormSent,
+  ratingFormSigned,
+  ratingFormRecalled,
   awardEndorsed,
   endorsementWithdrawn,
   winnerSelected,

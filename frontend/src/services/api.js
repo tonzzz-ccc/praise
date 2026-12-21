@@ -168,6 +168,18 @@ export const saveScreeningScore = (nominationId, scores) =>
   sendJson('PUT', `/screening/${nominationId}/score`, { scores })
 export const finalizeScreening = (data) => sendJson('POST', '/screening/finalize', data)
 
+// The committee rating form of one award (group_key), signed by the signatories the Secretariat
+// picks. The preview is the form before it is sent.
+const pdfQuery = (params, download) =>
+  new URLSearchParams({ ...params, token: getToken() ?? '', ...(download ? { download: '1' } : {}) })
+export const ratingFormPreviewUrl = (cycleId, groupKey, { download = false } = {}) =>
+  `${API_BASE}/api/screening/rating-forms/preview?${pdfQuery({ cycle_id: cycleId, group_key: groupKey }, download)}`
+export const ratingFormUrl = (formId, { download = false } = {}) =>
+  `${API_BASE}/api/screening/rating-forms/${formId}/file?${pdfQuery({}, download)}`
+export const sendRatingForm = (data) => sendJson('POST', '/screening/rating-forms', data)
+export const signRatingForm = (formId) => sendJson('POST', `/screening/rating-forms/${formId}/sign`, {})
+export const recallRatingForm = (formId) => sendJson('POST', `/screening/rating-forms/${formId}/recall`, {})
+
 export const getEndorsement = (cycleId) => request(`/endorsement?cycle_id=${cycleId}`)
 export const endorseAward = (data) => sendJson('POST', '/endorsement/endorse', data)
 export const withdrawEndorsement = (data) => sendJson('POST', '/endorsement/withdraw', data)

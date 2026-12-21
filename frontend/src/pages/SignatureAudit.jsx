@@ -10,10 +10,11 @@ import { formatDateTime } from '../utils/format'
 const actionTags = {
   viewed: { color: 'blue', label: 'Viewed' },
   downloaded: { color: 'purple', label: 'Downloaded' },
+  signed: { color: 'green', label: 'Signed' },
 }
 
 // System Settings > E-signature Audit Trail: every time PRAISE put an employee's EMIS e-signature
-// on a document (today the nomination form), who opened it, and from where. Read only.
+// on a document (the nomination form and the committee rating form), who opened it, and from where. Read only.
 export default function SignatureAudit() {
   const tableScroll = useTableScroll()
   const [filters, setFilters] = useState({ page: 1, page_size: 25, q: '', from: null, to: null, action: null })
@@ -61,7 +62,7 @@ export default function SignatureAudit() {
       width: 120,
       render: (action) => <Tag color={actionTags[action]?.color}>{actionTags[action]?.label ?? action}</Tag>,
     },
-    { title: 'Opened by', dataIndex: 'performed_by_name', responsive: ['md'] },
+    { title: 'Opened or signed by', dataIndex: 'performed_by_name', responsive: ['md'] },
     {
       title: 'Computer',
       key: 'device',
@@ -81,7 +82,7 @@ export default function SignatureAudit() {
     <>
       <PageHeader
         title="E-signature Audit Trail"
-        subtitle="Every time PRAISE puts an employee's EMIS e-signature on a document, such as the nomination form, with who opened it and when. Entries cannot be changed or deleted."
+        subtitle="Every time PRAISE puts an employee's EMIS e-signature on a document, such as the nomination form or the committee rating form, with who opened or signed it and when. Entries cannot be changed or deleted."
         extra={
           <Button icon={<ReloadOutlined />} onClick={reload}>
             Refresh
