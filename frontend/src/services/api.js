@@ -189,6 +189,11 @@ export const setWinnersShown = (data) => sendJson('PUT', '/endorsement/winners-s
 export const getCohApproval = (cycleId) => request(`/coh?cycle_id=${cycleId}`)
 export const selectAwardWinner = (nominationId) => sendJson('POST', `/coh/nominations/${nominationId}/select`, {})
 export const reopenAward = (nominationId) => sendJson('POST', `/coh/nominations/${nominationId}/reopen`, {})
+// The COH Choice forms (form_type: employee, cos, section or committee), signed by the Chief of Hospital.
+export const cohChoiceFormPreviewUrl = (cycleId, formType, { download = false } = {}) =>
+  `${API_BASE}/api/coh/choice-forms/preview?${pdfQuery({ cycle_id: cycleId, form_type: formType }, download)}`
+export const cohChoiceFormUrl = (formId, { download = false } = {}) => `${API_BASE}/api/coh/choice-forms/${formId}/file?${pdfQuery({}, download)}`
+export const signCohChoiceForm = (data) => sendJson('POST', '/coh/choice-forms', data)
 export const getCohChoices = (cycleId) => request(`/coh/choices?cycle_id=${cycleId}`)
 export const listCohChoiceCandidates = () => request('/coh/choice-candidates')
 export const saveCohChoice = (data) => sendJson('POST', '/coh/choices', data)

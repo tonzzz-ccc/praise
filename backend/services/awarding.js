@@ -5,6 +5,8 @@ const { db } = require('../config/db')
 const { getEmployee, getPdsRecords, listActiveEmployees, listSections } = require('./emis')
 const { MIN_YEARS_OF_SERVICE, summarizeService, todayString } = require('./eligibility')
 const { HttpError, addNames, isOwnNomination, loadLookups } = require('./nominations')
+const cohChoiceForm = require('./cohChoiceForm')
+const { listUnsignedForms } = require('./ratingForm')
 const { average, loadScores, weightedTotal } = require('./screening')
 
 // Nominations past screening: shortlisted, endorsed, picked, or endorsed and not picked.
@@ -113,24 +115,33 @@ async function listAwarding(cycleId) {
   }
 
   const stillScreening = new Map(screening.map((row) => [row.category_id, Number(row.total)]))
+  const staged = [...awards.values()].map((award) => ({
+    ...award,
+    still_screening: stillScreening.get(award.category_id) ?? 0,
+    stage: awardStage(award.nominations, stillScreening.has(award.category_id)),
+  }))
+  const unsigned = staged.some((award) => award.stage === 'ready') ? await listUnsignedForms(cycle.id) : new Map()
   return {
     cycle,
-    awards: [...awards.values()]
-      .map((award) => ({
-        ...award,
-        still_screening: stillScreening.get(award.category_id) ?? 0,
-        stage: awardStage(award.nominations, stillScreening.has(award.category_id)),
-      }))
+    awards: staged
+      // Rating forms still to be signed before the award can be endorsed.
+      .map((award) => ({ ...award, unsigned_forms: award.stage === 'ready' ? (unsigned.get(award.category_id) ?? []) : [] }))
       .sort((a, b) => lookups.categories.get(a.category_id).sort_order - lookups.categories.get(b.category_id).sort_order),
     coh_choices: await listCohChoices(cycle.id, lookups),
+    coh_choice_forms: await cohChoiceForm.listForms(cycle.id),
   }
 }
 
 // The COH Choice page: the cycle and its COH Choice awardees (section, permanent employee, COS
-// employee and committee).
-async function getCohChoices(cycleId) {
+// employee and committee), with their forms to sign.
+async function getCohChoices(cycleId, actor) {
   const cycle = await getCycle(cycleId)
-  return { cycle, coh_choices: await listCohChoices(cycle.id, await loadLookups()) }
+  return {
+    cycle,
+    coh_choices: await listCohChoices(cycle.id, await loadLookups()),
+    coh_choice_forms: await cohChoiceForm.listForms(cycle.id),
+    can_sign_forms: cohChoiceForm.isCoh(actor),
+  }
 }
 
 // The COH sees only awards the Secretariat has endorsed to them.
@@ -172,7 +183,8 @@ function cleanIds(body) {
 }
 
 // Endorses every shortlisted nominee of one award (one per grant level) to the COH. Screening for
-// the award must be finished, so the COH chooses from the complete shortlist.
+// the award must be finished, so the COH chooses from the complete shortlist, and its rating forms
+// signed by every signatory (client request, 2026-12-21).
 async function endorseAward(body, actor) {
   const { cycleId, categoryId } = cleanIds(body)
   const [[{ open }]] = await db.query(
@@ -181,11 +193,21 @@ async function endorseAward(body, actor) {
   )
   if (Number(open) > 0) throw new HttpError(409, 'Screening for this award is not finished. Finalize every level first.')
 
-  const [result] = await db.query(
-    "UPDATE praise_nominations SET status = 'endorsed', endorsed_by = ?, endorsed_at = NOW() WHERE cycle_id = ? AND category_id = ? AND status = 'shortlisted'",
-    [actor.id, cycleId, categoryId],
-  )
-  if (result.affectedRows === 0) throw new HttpError(409, 'There is no shortlisted nominee to endorse for this award. Reload the page.')
+  await inTransaction(async (connection) => {
+    // Locked so a form cannot be recalled between the check and the endorsement.
+    await connection.query('SELECT id FROM praise_rating_forms WHERE cycle_id = ? AND category_id = ? AND recalled_at IS NULL FOR UPDATE', [
+      cycleId,
+      categoryId,
+    ])
+    if ((await listUnsignedForms(cycleId)).has(categoryId)) {
+      throw new HttpError(409, 'Every signatory must sign the rating form of this award before it can be endorsed. See Committee Screening.')
+    }
+    const [result] = await connection.query(
+      "UPDATE praise_nominations SET status = 'endorsed', endorsed_by = ?, endorsed_at = NOW() WHERE cycle_id = ? AND category_id = ? AND status = 'shortlisted'",
+      [actor.id, cycleId, categoryId],
+    )
+    if (result.affectedRows === 0) throw new HttpError(409, 'There is no shortlisted nominee to endorse for this award. Reload the page.')
+  })
   return listAwarding(cycleId)
 }
 
@@ -324,6 +346,8 @@ async function setCohChoice(body, actor) {
   // Change of mind: with replace set, an earlier pick of the same kind is replaced, unless the
   // Secretariat has already recorded its conferment or certificate release.
   await inTransaction(async (connection) => {
+    // Locked, as when signing, so a form is never signed with a pick that is being changed.
+    await connection.query('SELECT id FROM praise_award_cycles WHERE id = ? FOR UPDATE', [cycle.id])
     const [[existing]] = await connection.query(
       'SELECT * FROM praise_coh_choices WHERE cycle_id = ? AND choice_type = ? FOR UPDATE',
       [cycle.id, type],
@@ -341,6 +365,7 @@ async function setCohChoice(body, actor) {
       if (error.code === 'ER_DUP_ENTRY') throw new HttpError(409, 'This COH Choice for this cycle has already been chosen. Reload the page.')
       throw error
     }
+    await cohChoiceForm.voidForm(connection, cycle.id, type)
   })
   return listForCoh(cycle.id)
 }

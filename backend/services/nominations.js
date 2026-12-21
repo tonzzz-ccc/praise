@@ -925,6 +925,7 @@ async function disqualifyNomination(nominationId, body, actor) {
 // Nominees per award in the open cycle, for the dashboard. Drafts are not counted yet,
 // and disqualified nominations no longer count. Dangal levels count under one award.
 module.exports = {
+  DEFAULT_WEIGHTS,
   CRITERIA_KEYS,
   canViewAsCommittee,
   SCREENED_STATUSES,

@@ -48,6 +48,7 @@ const TYPE_LOOK = {
   winner_selected: { icon: TrophyOutlined, color: 'colorWarning' },
   nominee_won: { icon: TrophyOutlined, color: 'colorWarning' },
   award_won: { icon: TrophyOutlined, color: 'colorWarning' },
+  coh_choice_form_signed: { icon: CheckCircleOutlined, color: 'colorSuccess' },
   coh_choice: { icon: TrophyOutlined, color: 'colorWarning' },
   conferment_scheduled: { icon: CalendarOutlined, color: 'colorPrimary' },
   committee_added: { icon: TeamOutlined, color: 'colorPrimary' },

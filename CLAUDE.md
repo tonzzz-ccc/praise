@@ -171,7 +171,10 @@ starting data, safe to re-run), `backup-db` (mysqldump into `backend/backups/`),
   award cannot sign its form. Signatories see the averages on the form they were sent, an exception
   to "scores are visible only to the Secretariat"; they still do not see individual ratings.
   Sending freezes the numbers and **locks those ratings** until the Secretariat recalls the form,
-  which voids its signatures. Signing is not required before finalizing. Every signing, view and
+  which voids its signatures. Signing is not required before finalizing, but **an award
+  cannot be endorsed to the COH until every signatory has signed** its rating form, for every level
+  (`listUnsignedForms`; client request, 2026-12-21). A fully signed form cannot be recalled while its
+  award is endorsed; take back the endorsement first. Every signing, view and
   download is in the E-signature Audit Trail.
 
 ### COH approval (`pages/CohApproval.jsx`, `services/awarding.js`)
@@ -193,6 +196,13 @@ starting data, safe to re-run), `backup-db` (mysqldump into `backend/backups/`),
   permissions `coh_choice` / `coh_choice.decide`, COH-only), separate from COH Approval, which is
   only for picking award winners (client request, 2026-12-14). COH Choice gets a **certificate only**, no plaque
   and no cash grant (`certificate_released_on` on `praise_coh_choices`).
+- **COH Choice form** (client request, 2026-12-21): the same official sheet as the rating form, with a
+  yellow header, listing only the awardee the COH picked. The COH **gives no ratings**, so the score
+  columns stay blank. One form for each pick: Permanent, COS, Section and Committee. The
+  COH signs each personally with their EMIS e-signature (not even the Admin can sign for them), which
+  sends it to the Secretariat, who open it on Endorsement and Conferment. Changing a pick voids that
+  pick's signed form only, and the COH signs a new one (`services/cohChoiceForm.js`,
+  `praise_coh_choice_forms`, `components/CohChoiceForms.jsx`).
 - The "only permanent employees" rule for national DOH awards still applies.
 
 ### Cycles

@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react'
 import { Alert, Button, Card, Col, Descriptions, Flex, Form, Input, Modal, Row, Select, Spin, Tag, Typography } from 'antd'
 import { SwapOutlined } from '@ant-design/icons'
 import { CycleSelect } from '../components/AwardingShared'
+import CohChoiceForms from '../components/CohChoiceForms'
 import PageHeader from '../components/PageHeader'
 import { useAccess } from '../hooks/useAccess'
 import { useApi } from '../hooks/useApi'
@@ -129,9 +130,12 @@ export default function CohChoice() {
   function choose(type, values, options, onReplaced) {
     const field = choiceTypes[type].field
     const name = type === 'committee' ? values[field].trim() : (options.find((option) => option.value === values[field])?.label ?? '').split(' · ')[0]
+    const isSigned = data.coh_choice_forms.some((item) => item.form && item.form_type === type)
     modal.confirm({
       title: onReplaced ? `Change ${choiceTypes[type].title} to ${name}?` : `Choose ${name} as ${choiceTypes[type].title}?`,
-      content: 'You can change it until the Secretariat records the conferment.',
+      content: `You can change it until the Secretariat records the conferment.${
+        isSigned ? ' The form you signed for this selection will no longer count, and you will need to sign a new one.' : ''
+      }`,
       okText: onReplaced ? 'Change selection' : 'Choose',
       onOk: async () => {
         setActionError(null)
@@ -171,6 +175,17 @@ export default function CohChoice() {
                 <ChoiceCard type={type} choice={data.coh_choices[type]} candidates={candidates} canDecide={canDecide} onChoose={choose} />
               </Col>
             ))}
+            <Col span={24}>
+              <Card title="Forms for the Secretariat">
+                <CohChoiceForms
+                  forms={data.coh_choice_forms}
+                  cycleId={cycleId}
+                  canPreview
+                  canSign={data.can_sign_forms}
+                  onSigned={reload}
+                />
+              </Card>
+            </Col>
           </Row>
         )
       )}

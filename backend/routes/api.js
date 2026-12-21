@@ -7,6 +7,7 @@ const { getToken, requireLogin, requirePermission } = require('../middleware/aut
 const access = require('../services/access')
 const auth = require('../services/auth')
 const awarding = require('../services/awarding')
+const cohChoiceForm = require('../services/cohChoiceForm')
 const committee = require('../services/committee')
 const dashboard = require('../services/dashboard')
 const { listActiveEmployees, listAllEmployees, listSections } = require('../services/emis')
@@ -214,7 +215,8 @@ router.post('/screening/finalize', requirePermission('screening.results'), async
 // and can recall it. Each signatory opens and signs it; the service checks they are one.
 const requestInfo = (req) => ({ ip: req.ip, userAgent: req.get('user-agent') })
 
-async function sendRatingForm(req, res, { bytes, fileName, signatureUses }) {
+// Also used for the COH Choice forms.
+async function sendSignedPdf(req, res, { bytes, fileName, signatureUses }) {
   const isDownload = req.query.download === '1'
   for (const use of signatureUses) {
     await signatureAudit.recordUse(use, { ...requestInfo(req), actor: req.user, action: isDownload ? 'downloaded' : 'viewed' })
@@ -229,12 +231,12 @@ async function sendRatingForm(req, res, { bytes, fileName, signatureUses }) {
 }
 
 router.get('/screening/rating-forms/preview', requirePermission('screening.results'), async (req, res) => {
-  await sendRatingForm(req, res, await ratingForm.buildPreview(cycleIdFrom(req), String(req.query.group_key ?? ''), req.user))
+  await sendSignedPdf(req, res, await ratingForm.buildPreview(cycleIdFrom(req), String(req.query.group_key ?? ''), req.user))
 })
 
 router.get('/screening/rating-forms/:id/file', requirePermission('screening'), async (req, res) => {
   const canSeeResults = access.hasPermission(req.user, 'screening.results')
-  await sendRatingForm(req, res, await ratingForm.buildSentForm(req.params.id, req.user, canSeeResults))
+  await sendSignedPdf(req, res, await ratingForm.buildSentForm(req.params.id, req.user, canSeeResults))
 })
 
 router.post('/screening/rating-forms', requirePermission('screening.results'), async (req, res) => {
@@ -301,7 +303,7 @@ router.post('/coh/nominations/:id/reopen', requirePermission('coh_approval.decid
 })
 
 router.get('/coh/choices', requirePermission('coh_choice'), async (req, res) => {
-  res.json(await awarding.getCohChoices(cycleIdFrom(req)))
+  res.json(await awarding.getCohChoices(cycleIdFrom(req), req.user))
 })
 
 router.get('/coh/choice-candidates', requirePermission('coh_choice.decide'), async (req, res) => {
@@ -312,6 +314,21 @@ router.post('/coh/choices', requirePermission('coh_choice.decide'), async (req, 
   const result = await awarding.setCohChoice(req.body, req.user)
   void notifications.cohChoiceMade(req.body, req.user)
   res.status(201).json(result)
+})
+
+// The COH Choice forms: the COH previews and signs them, which sends them to the Secretariat.
+router.get('/coh/choice-forms/preview', requirePermission('coh_choice'), async (req, res) => {
+  await sendSignedPdf(req, res, await cohChoiceForm.buildPreview(cycleIdFrom(req), String(req.query.form_type ?? ''), req.user))
+})
+
+router.get('/coh/choice-forms/:id/file', requirePermission('coh_choice', 'endorsement'), async (req, res) => {
+  await sendSignedPdf(req, res, await cohChoiceForm.buildSignedForm(req.params.id))
+})
+
+router.post('/coh/choice-forms', requirePermission('coh_choice.decide'), async (req, res) => {
+  const form = await cohChoiceForm.signForm(req.body, req.user, requestInfo(req))
+  void notifications.cohChoiceFormSigned(form, req.user)
+  res.status(201).json({ id: form.id })
 })
 
 // Dashboard. The service adds the Secretariat-only panels when the user has validation access.

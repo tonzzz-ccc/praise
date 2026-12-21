@@ -136,6 +136,30 @@ async function listRatingForms(screening, actor, canSeeResults) {
   })
 }
 
+// What still keeps each award from being endorsed: every one of its rating forms (one per grant
+// level) must be sent, up to date and signed by all its signatories (client request, 2026-12-21).
+// Returns a Map of category ID to a list of { award_name, reason, waiting_for }.
+async function listUnsignedForms(cycleId) {
+  // No actor: only the ratings are used, not what a particular person may do.
+  const screening = await listScreening(cycleId, { id: null }, true)
+  const [forms] = await db.query('SELECT * FROM praise_rating_forms WHERE cycle_id = ? AND recalled_at IS NULL', [cycleId])
+  const signatories = await loadSignatories(forms.map((form) => form.id))
+  const unsigned = new Map()
+  for (const key of new Set(screening.nominations.map((nomination) => nomination.group_key))) {
+    const rows = groupRows(screening, key)
+    const form = forms.find((item) => item.group_key === key)
+    const waitingFor = signatories.filter((person) => person.form_id === form?.id && !person.signed_at).map((person) => person.signatory_name)
+    let reason = null
+    if (!form) reason = 'not_sent'
+    else if (isOutdated(form.snapshot, rows)) reason = 'outdated'
+    else if (waitingFor.length > 0) reason = 'waiting'
+    if (!reason) continue
+    const categoryId = rows[0].category_id
+    unsigned.set(categoryId, [...(unsigned.get(categoryId) ?? []), { award_name: rows[0].award_name, reason, waiting_for: waitingFor }])
+  }
+  return unsigned
+}
+
 // An award whose rating is finished: its form's numbers and who may sign it.
 async function loadReadyAward(cycleId, key, actor) {
   const screening = await listScreening(cycleId, actor, true)
@@ -244,12 +268,20 @@ async function signForm(formId, actor, request) {
   })
 }
 
-// The form and its signatures stay on record, but it no longer counts and the ratings unlock.
+// The form and its signatures stay on record, but it no longer counts and the ratings unlock. A
+// fully signed form cannot be recalled while its award is endorsed: the endorsement rests on it.
 async function recallForm(formId, actor) {
   return inTransaction(async (connection) => {
     const form = await getActiveForm(formId, connection, 'FOR UPDATE')
-    await connection.query('UPDATE praise_rating_forms SET recalled_by = ?, recalled_at = NOW() WHERE id = ?', [actor.id, form.id])
     const people = await loadSignatories([form.id])
+    const [[{ endorsed }]] = await connection.query(
+      'SELECT COUNT(*) AS endorsed FROM praise_nominations WHERE cycle_id = ? AND category_id = ? AND endorsed_at IS NOT NULL',
+      [form.cycle_id, form.category_id],
+    )
+    if (Number(endorsed) > 0 && people.every((person) => person.signed_at)) {
+      throw new HttpError(409, 'This award is already endorsed to the Chief of Hospital. Take back the endorsement before recalling its signed form.')
+    }
+    await connection.query('UPDATE praise_rating_forms SET recalled_by = ?, recalled_at = NOW() WHERE id = ?', [actor.id, form.id])
     return { id: form.id, award_name: form.snapshot.award_name, signatories: people.map((person) => person.employee_id) }
   })
 }
@@ -266,6 +298,7 @@ const BOTTOM = 34
 const BLACK = rgb(0, 0, 0)
 const GREY = rgb(0.4, 0.4, 0.4)
 const HEADER_BLUE = rgb(0.74, 0.843, 0.933)
+const YELLOW = rgb(1, 1, 0) // the COH Choice form's header
 const COLUMNS = [30, 200, 108, 108, 108, 108, 72, 122]
 const LABELS = {
   achievements: 'Achievements & Contributions Identified',
@@ -292,9 +325,11 @@ const HEADER_PARTS = [
   { box: [541, 915, 602, 926], x: 804, top: 86.6, scale: 1.4 }, // its certificate number
 ]
 
-async function drawPdf(snapshot, signatories) {
+// Also draws the COH Choice form (services/cohChoiceForm.js), which has its own colour and heading
+// and rows without scores. A signatory's title is their own, or else their committee role's.
+async function drawPdf(snapshot, signatories, { headerColor = HEADER_BLUE, nomineeHeading = 'NOMINEES', title: formTitle = 'Rating Form' } = {}) {
   const doc = await PDFDocument.create()
-  doc.setTitle(`Rating Form - ${snapshot.award_name}`)
+  doc.setTitle(`${formTitle} - ${snapshot.award_name}`)
   doc.setProducer('PRAISE')
   const source = (await PDFDocument.load(LETTERHEAD)).getPage(0)
   const sourceHeight = source.getHeight()
@@ -341,7 +376,7 @@ async function drawPdf(snapshot, signatories) {
 
   const awardBar = () => {
     const awardWidth = COLUMNS[0] + COLUMNS[1]
-    const title = { font: bold, size: 10.5, color: HEADER_BLUE }
+    const title = { font: bold, size: 10.5, color: headerColor }
     cell('AWARD', MARGIN, y, awardWidth, 26, title)
     cell(snapshot.award_name.toUpperCase(), MARGIN + awardWidth, y, tableWidth - awardWidth, 26, title)
     y -= 26
@@ -349,7 +384,7 @@ async function drawPdf(snapshot, signatories) {
 
   const tableHeader = () => {
     awardBar()
-    const headings = ['NO.', 'NOMINEES', ...CRITERIA_KEYS.map((key) => LABELS[key]), 'TOTAL SCORE', 'REMARKS']
+    const headings = ['NO.', nomineeHeading, ...CRITERIA_KEYS.map((key) => LABELS[key]), 'TOTAL SCORE', 'REMARKS']
     headings.forEach((heading, index) => {
       const criterion = CRITERIA_KEYS[index - 2]
       cell(heading, lefts[index], y, COLUMNS[index], criterion ? 60 : 76, { font: bold, size: 9.5 })
@@ -368,8 +403,8 @@ async function drawPdf(snapshot, signatories) {
     const values = [
       String(rowIndex + 1),
       row.nominee_name.toUpperCase(),
-      ...CRITERIA_KEYS.map((key) => row.criteria[key].toFixed(2)),
-      row.total.toFixed(2),
+      ...CRITERIA_KEYS.map((key) => row.criteria?.[key].toFixed(2) ?? ''),
+      row.total?.toFixed(2) ?? '',
       '', // Remarks stay blank: Members give ratings only.
     ]
     values.forEach((value, index) => {
@@ -415,7 +450,7 @@ async function drawPdf(snapshot, signatories) {
         })
       }
       centred([person.name.toUpperCase(), person.credentials].filter(Boolean).join(', '), bold, 10.5, nameLine)
-      centred(ROLE_TITLES[person.role] ?? 'PRAISE Member', regular, 10, nameLine - 13)
+      centred(person.title ?? ROLE_TITLES[person.role] ?? 'PRAISE Member', regular, 10, nameLine - 13)
       if (person.signed_at) {
         const signedAt = new Date(person.signed_at).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' })
         centred(`E-signed ${signedAt}`, regular, 7, nameLine - 23, GREY)
@@ -424,13 +459,22 @@ async function drawPdf(snapshot, signatories) {
     y -= SIGNATURE_BLOCK
   }
 
-  return { bytes: await doc.save(), fileName: `Rating Form - ${snapshot.award_name}.pdf` }
+  return { bytes: await doc.save(), fileName: `${formTitle} - ${snapshot.award_name.replaceAll('/', '-')}.pdf` }
 }
 
 // Before sending: the current averages, with blank signature lines for the suggested signatories.
 async function buildPreview(cycleId, key, actor) {
   const { snapshot, candidates } = await loadReadyAward(cycleId, key, actor)
   return { ...(await drawPdf(snapshot, candidates.filter((candidate) => candidate.suggested))), signatureUses: [] }
+}
+
+// The exact signature version a form was signed with. used: the row that recorded the signing.
+async function loadUsedSignature(used, signerId, signerName) {
+  const signature = await getSignatureVersion(used.signature_id, signerId)
+  if (signature?.image_hash !== used.image_hash) {
+    throw new HttpError(409, `The e-signature ${signerName} signed with is no longer in EMIS, so this form cannot be shown.`)
+  }
+  return signature
 }
 
 // A sent form, for the Secretariat and its signatories only: it shows the scores.
@@ -442,10 +486,7 @@ async function buildSentForm(formId, actor, canSeeResults) {
   }
   const signatories = []
   for (const person of people) {
-    const signature = person.signed_at ? await getSignatureVersion(person.signature_id, person.employee_id) : null
-    if (person.signed_at && signature?.image_hash !== person.image_hash) {
-      throw new HttpError(409, `The e-signature ${person.signatory_name} signed with is no longer in EMIS. Recall the form and send it again.`)
-    }
+    const signature = person.signed_at ? await loadUsedSignature(person, person.employee_id, person.signatory_name) : null
     signatories.push({ ...person, name: person.signatory_name, signature })
   }
   return {
@@ -454,4 +495,4 @@ async function buildSentForm(formId, actor, canSeeResults) {
   }
 }
 
-module.exports = { buildPreview, buildSentForm, drawPdf, listRatingForms, recallForm, sendForm, signForm }
+module.exports = { YELLOW, buildPreview, buildSentForm, drawPdf, listRatingForms, listUnsignedForms, loadUsedSignature, recallForm, sendForm, signForm }

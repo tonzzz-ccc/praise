@@ -234,6 +234,28 @@ CREATE TABLE IF NOT EXISTS praise_coh_choices (
   CONSTRAINT fk_praise_coh_choice_section FOREIGN KEY (section_id) REFERENCES reference_sections (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
+-- The COH Choice form signed by the Chief of Hospital, one for each pick (form_type is
+-- the pick's choice_type). snapshot holds the awardee as signed. Changing a pick voids its form (voided_at); it stays on record, and the COH signs a new one. signer_id
+-- references emis.users.user_id and signature_id emis.user_signatures.id (no foreign keys, so EMIS
+-- can tidy its tables).
+CREATE TABLE IF NOT EXISTS praise_coh_choice_forms (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  cycle_id INT NOT NULL,
+  form_type ENUM('section', 'employee', 'cos', 'committee') NOT NULL,
+  snapshot JSON NOT NULL,
+  signer_id VARCHAR(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL,
+  signer_name VARCHAR(255) NOT NULL,
+  signer_title VARCHAR(255) NOT NULL,
+  credentials VARCHAR(255) NULL,
+  signature_id INT NOT NULL,
+  signature_version INT NOT NULL,
+  image_hash CHAR(64) NOT NULL,
+  signed_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  voided_at DATETIME NULL,
+  KEY idx_coh_choice_form (cycle_id, form_type),
+  CONSTRAINT fk_praise_coh_choice_form_cycle FOREIGN KEY (cycle_id) REFERENCES praise_award_cycles (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
 -- Access Management. The admin role always has every permission, so it has no rows in praise_role_permissions.
 CREATE TABLE IF NOT EXISTS praise_access_roles (
   id INT AUTO_INCREMENT PRIMARY KEY,
@@ -266,7 +288,7 @@ CREATE TABLE IF NOT EXISTS praise_user_permission_overrides (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- E-signature audit trail: every time PRAISE puts an employee's EMIS e-signature on a document
--- (the nomination form and the committee rating form). PRAISE does not write EMIS's signature_usage_log, so it keeps
+-- (the nomination form, the committee rating form and the COH Choice form). PRAISE does not write EMIS's signature_usage_log, so it keeps
 -- its own. Rows are only ever added. signer_id and performed_by reference emis.users.user_id;
 -- signature_id references emis.user_signatures.id (no foreign keys, so EMIS can tidy its tables).
 CREATE TABLE IF NOT EXISTS praise_signature_audit (

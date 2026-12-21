@@ -118,7 +118,8 @@ Role permissions are seeded by `backend/scripts/accessSeed.js` and can be change
    Rating form: when the Members have finished rating an award, the Secretariat views the official
    rating form (averages per criterion and total), picks the signatories (Members and the Chairperson, not
    the Secretariat seats) and sends it. Each signatory signs from their own account with their EMIS e-signature. The ratings on it
-   are locked until the Secretariat recalls it. Signing is not required before finalizing.
+   are locked until the Secretariat recalls it. Signing is not required before finalizing, but every
+   signatory must have signed before the award can be endorsed to the COH.
    The Secretariat finalizes each award, and Dangal Level I and Level II separately: the highest
    average is shortlisted; on a tie the Secretariat chooses among the tied nominees.
    - selected -> status: shortlisted
@@ -152,6 +153,9 @@ Role permissions are seeded by `backend/scripts/accessSeed.js` and can be change
 9. CONFERMENT AND RELEASES (Records page)
    Only the Secretariat records the conferment date.
    Awardees: track plaque release, grant amount (never above the tier's max) and grant release.
+   The COH signs one COH Choice form for each pick (permanent, COS, section, committee) with their EMIS
+   e-signature. It lists the awardee, without scores, and goes to the Secretariat. Changing a pick
+   voids its signed form, and the COH signs a new one.
    COH Choice awardees receive a certificate only (no plaque, no grant): track
    certificate_released_on.
 ```
@@ -221,6 +225,7 @@ PRAISE tables (all in the same database, see `backend/sql/praise_schema.sql` for
 - `praise_screening_scores` (one row per member per nomination; scores JSON 0-4 per criterion)
 - `praise_rating_forms` (one per award sent for signature: averages as sent, sent and recalled by/at), `praise_rating_form_signatories` (who signs, EMIS signature version used, signed_at)
 - `praise_coh_choices` (cycle_id, choice_type section/employee, conferment date, certificate_released_on)
+- `praise_coh_choice_forms` (COH Choice forms signed by the COH: awardee as signed, EMIS signature version used, signed_at, voided_at)
 - `praise_access_roles`, `praise_role_permissions`, `praise_user_access`, `praise_user_permission_overrides` (Access Management)
 - `praise_sessions` (login sessions), `praise_notifications` (in-app notifications), `praise_setup_steps`
 
@@ -239,7 +244,7 @@ Business rules enforced in application code (`backend/services/`): eligibility c
 | Screening | Done. 0-4 rating matrix, results for the Secretariat, rating form PDF with e-signatures, finalize per award/level |
 | Endorsement | Done |
 | COH Approval | Done. One winner per endorsed award |
-| COH Choice | Done. Own page: the COH Choice section, permanent employee, COS employee and committee (certificate only) |
+| COH Choice | Done. Own page: the COH Choice section, permanent employee, COS employee and committee (certificate only), and the COH Choice forms with the COH's e-signature |
 | Records | Done. Conferment dates, plaque/grant/certificate releases |
 | Reports | Done. Print and Excel export |
 | Award Cycles | Done. Own module: add/edit cycles, nomination windows, ceremony dates, budgets, Start Next Cycle |

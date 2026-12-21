@@ -309,12 +309,16 @@ const cohChoiceMade = safely(async function cohChoiceMade({ cycle_id: cycleId, c
       : type === 'committee'
         ? choice.committee_name
         : (await getEmployeeNames()).get(choice.employee_id)
+  // The pick voided its signed form, if there was one (services/cohChoiceForm.js).
+  const { listForms } = require('./cohChoiceForm')
+  const form = (await listForms(Number(cycleId))).find((item) => item.form_type === type)
+  const formNote = form?.needs_new_signature ? ' The COH Choice form signed earlier no longer counts; wait for the new one.' : ''
   await notify({
     permissions: ['endorsement.manage'],
     actor,
     type: 'coh_choice',
     title: 'COH Choice awardee chosen',
-    message: `The Chief of Hospital chose ${name ?? 'an awardee'} for the COH Choice ${CHOICE_LABELS[type] ?? type} award.`,
+    message: `The Chief of Hospital chose ${name ?? 'an awardee'} for the COH Choice ${CHOICE_LABELS[type] ?? type} award.${formNote}`,
     link: '/endorsement',
   })
   if (choice.employee_id) {
@@ -342,6 +346,17 @@ const cohChoiceMade = safely(async function cohChoiceMade({ cycle_id: cycleId, c
       message: `The Chief of Hospital chose your section, ${name}, for the COH Choice award. The Secretariat will announce the conferment date.`,
     })
   }
+})
+
+const cohChoiceFormSigned = safely(async function cohChoiceFormSigned(form, actor) {
+  await notify({
+    permissions: ['endorsement.manage'],
+    actor,
+    type: 'coh_choice_form_signed',
+    title: 'COH Choice form signed',
+    message: `The Chief of Hospital signed the form for the ${form.award_name}. Open Endorsement and Conferment to view it.`,
+    link: '/endorsement',
+  })
 })
 
 const confermentRecorded = safely(async function confermentRecorded(body, actor) {
@@ -448,6 +463,7 @@ module.exports = {
   winnerSelected,
   selectionReopened,
   cohChoiceMade,
+  cohChoiceFormSigned,
   confermentRecorded,
   releaseRecorded,
   committeeMemberAdded,

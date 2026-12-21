@@ -2,16 +2,25 @@ import { useCallback, useState } from 'react'
 import { Alert, Button, Card, DatePicker, Empty, Flex, Form, Modal, Spin, Table, Typography } from 'antd'
 import { EyeInvisibleOutlined, TrophyOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs'
+import { Link } from 'react-router-dom'
 import { CycleSelect, StageTag, StatusTag } from '../components/AwardingShared'
 import { useCycleChoice } from '../hooks/useCycleChoice'
 import { formatAverage, formatDate, hasLevels } from '../utils/awarding'
 import NominationDetails from '../components/NominationDetails'
+import CohChoiceForms from '../components/CohChoiceForms'
 import PageHeader from '../components/PageHeader'
 import { useAccess } from '../hooks/useAccess'
 import { useApi } from '../hooks/useApi'
 import { endorseAward, getEndorsement, recordConferment, setWinnersShown, withdrawEndorsement } from '../services/api'
 import { useTableScroll } from '../hooks/useTableScroll'
 import './AwardCategories.css'
+
+// Why an award's rating form still holds up its endorsement.
+function unsignedText({ award_name: name, reason, waiting_for: waitingFor }) {
+  if (reason === 'not_sent') return `The ${name} rating form has not been sent for signature.`
+  if (reason === 'outdated') return `The ${name} rating form is out of date. Recall it and send a new one.`
+  return `The ${name} rating form is waiting for: ${waitingFor.join(', ')}.`
+}
 
 function ConfermentModal({ target, onCancel, onSaved }) {
   const [form] = Form.useForm()
@@ -194,7 +203,7 @@ export default function Endorsement() {
         <CycleSelect cycles={cycles} cycleId={cycleId} onChange={setCycleId} />
         {data && (
           <span className="award-toolbar-count">
-            {data.awards.filter((award) => award.stage === 'ready').length} ready to endorse ·{' '}
+            {data.awards.filter((award) => award.stage === 'ready' && award.unsigned_forms.length === 0).length} ready to endorse ·{' '}
             {data.awards.filter((award) => award.stage === 'with_coh').length} with the COH
           </span>
         )}
@@ -249,7 +258,7 @@ export default function Endorsement() {
                 extra={
                   canManage &&
                   (award.stage === 'ready' ? (
-                    <Button type="primary" size="small" onClick={() => endorse(award)}>
+                    <Button type="primary" size="small" disabled={award.unsigned_forms.length > 0} onClick={() => endorse(award)}>
                       Endorse to COH
                     </Button>
                   ) : award.stage === 'with_coh' ? (
@@ -264,6 +273,21 @@ export default function Endorsement() {
                     type="info"
                     style={{ marginBottom: 12 }}
                     title={`${award.still_screening} nominee${award.still_screening === 1 ? ' is' : 's are'} still in screening. Finalize every level of this award before endorsing it.`}
+                  />
+                )}
+                {award.unsigned_forms.length > 0 && (
+                  <Alert
+                    type="warning"
+                    style={{ marginBottom: 12 }}
+                    title="Every signatory must sign the rating form before this award can be endorsed."
+                    description={
+                      <>
+                        {award.unsigned_forms.map((form) => (
+                          <div key={form.award_name}>{unsignedText(form)}</div>
+                        ))}
+                        <Link to="/screening">Open Committee Screening</Link>
+                      </>
+                    }
                   />
                 )}
                 <Table
@@ -309,6 +333,9 @@ export default function Endorsement() {
                 },
               ]}
             />
+            <div style={{ marginTop: 16 }}>
+              <CohChoiceForms forms={data.coh_choice_forms} cycleId={cycleId} />
+            </div>
           </Card>
         </Flex>
       )}

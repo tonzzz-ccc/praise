@@ -427,7 +427,14 @@ function NominationFields({ draft, categories: activeList, cycles, employees, se
   }
 
   const windowClosed = today > cycle.nomination_end
-  const extendWindowHint = 'An administrator can extend the nomination window in Award Cycles.'
+  // The Secretariat (and Admin) extend the window themselves; everyone else is told who can.
+  const extendWindowHint = can('award_cycles') ? (
+    <>
+      You can extend the nomination window in <Link to="/award-cycles">Award Cycles</Link>.
+    </>
+  ) : (
+    'The Secretariat can extend the nomination window.'
+  )
   // The backend rejects a nominee whose salary grade matches no grant level of the award.
   const noGrantLevel = eligibility && category?.tiers?.length > 0 && !eligibility.tier
   const canSubmit = windowOpen && eligibility?.is_eligible && !noGrantLevel
@@ -437,7 +444,7 @@ function NominationFields({ draft, categories: activeList, cycles, employees, se
   const submitBlockers = [
     !windowOpen &&
       (windowClosed
-        ? `The nomination window closed on ${formatDate(cycle.nomination_end)}. ${extendWindowHint}`
+        ? `The nomination window closed on ${formatDate(cycle.nomination_end)}.`
         : `The nomination window opens on ${formatDate(cycle.nomination_start)}.`),
     !hasNominee && (isSectionAward ? 'Select a section, committee or unit.' : 'Select an award and a nominee.'),
     eligibilityError && 'The eligibility check could not be completed. Reload the page and try again.',
@@ -488,7 +495,7 @@ function NominationFields({ draft, categories: activeList, cycles, employees, se
                 }
                 description={
                   windowClosed
-                    ? `You can still save a draft. ${extendWindowHint}`
+                    ? <>You can still save a draft. {extendWindowHint}</>
                     : 'You can save a draft now and submit it during that period.'
                 }
               />
@@ -660,6 +667,7 @@ function NominationFields({ draft, categories: activeList, cycles, employees, se
                     {submitBlockers.map((blocker) => (
                       <span key={blocker}>{blocker}</span>
                     ))}
+                    {windowClosed && <span>{extendWindowHint}</span>}
                   </Flex>
                 }
               />

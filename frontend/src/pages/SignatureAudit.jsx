@@ -14,7 +14,7 @@ const actionTags = {
 }
 
 // System Settings > E-signature Audit Trail: every time PRAISE put an employee's EMIS e-signature
-// on a document (the nomination form and the committee rating form), who opened it, and from where. Read only.
+// on a document (the nomination form, the committee rating form and the COH Choice form), who opened it, and from where. Read only.
 export default function SignatureAudit() {
   const tableScroll = useTableScroll()
   const [filters, setFilters] = useState({ page: 1, page_size: 25, q: '', from: null, to: null, action: null })

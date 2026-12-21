@@ -5,7 +5,7 @@ const { db } = require('../config/db')
 const { getEmployeeNames } = require('./emis')
 const { HttpError } = require('./nominations')
 
-const DOCUMENT_TYPES = { nomination_form: 'Nomination form', rating_form: 'Committee rating form' }
+const DOCUMENT_TYPES = { nomination_form: 'Nomination form', rating_form: 'Committee rating form', coh_choice_form: 'COH Choice form' }
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/
 const MAX_PAGE_SIZE = 100
 
